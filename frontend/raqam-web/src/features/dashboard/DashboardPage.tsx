@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { ArrowRight, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody, CardHeader } from '@/components/ui/Card'
@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { Skeleton } from '@/components/ui/Spinner'
 import { cn } from '@/lib/cn'
-import { formatDate } from '@/lib/dates'
+import { formatDate, todayApiDate } from '@/lib/dates'
 import { formatPkr, sumMoney } from '@/lib/money'
 import { accountTypeLabels, useAccountBalances, useAccounts } from '@/features/accounts/accounts-api'
 import type { Account, AccountBalance } from '@/features/accounts/accounts-api'
@@ -22,6 +22,15 @@ import { TransactionAmount } from '@/features/transactions/TransactionAmount'
 import { TransactionFormDialog } from '@/features/transactions/TransactionFormDialog'
 import { useTransactions } from '@/features/transactions/transactions-api'
 import type { TransactionFilters } from '@/features/transactions/transactions-api'
+import { RecurringOverviewCard } from '@/features/recurring-transactions/RecurringOverviewCard'
+import { DebtOverviewCard, SavingsOverviewCard } from '@/features/financial-planning/PlanningOverviewCards'
+import { BudgetOverviewCard } from './BudgetOverviewCard'
+import { CategorySpendingCard } from './CategorySpendingCard'
+import { useDashboardSummary } from './dashboard-api'
+import { periodParams, resolvePeriod } from './dashboard-period'
+import { MonthlyChartCard } from './MonthlyChartCard'
+import { PeriodFilter } from './PeriodFilter'
+import { SummaryCards } from './SummaryCards'
 
 const RECENT_COUNT = 8
 /** The newest first, no filters: the same default view as the transactions page. */
@@ -30,6 +39,11 @@ const LATEST: TransactionFilters = { ...parseFilters(new URLSearchParams()), fro
 
 export function DashboardPage() {
   const [adding, setAdding] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const today = todayApiDate()
+  // The period lives in the address, so a view can be reloaded or shared (D055).
+  const period = resolvePeriod(params, today)
+  const summary = useDashboardSummary(period.from, period.to)
   const accounts = useAccounts(true)
   const categories = useCategories(true)
   const list = accounts.data ?? []
@@ -48,7 +62,17 @@ export function DashboardPage() {
         }
       />
 
+      <PeriodFilter period={period} today={today} onChange={(next) => setParams(periodParams(next), { replace: true })} />
+
       <div className="space-y-5">
+        <SummaryCards summary={summary} />
+        <div className="grid gap-5 lg:grid-cols-2">
+          <CategorySpendingCard summary={summary} />
+          <MonthlyChartCard today={today} />
+        </div>
+        <BudgetOverviewCard />
+        <RecurringOverviewCard />
+        <div className="grid gap-5 lg:grid-cols-2"><SavingsOverviewCard /><DebtOverviewCard /></div>
         <BalancesSection accounts={accounts} />
         <RecentTransactions accounts={list} categories={categories.data ?? []} onAdd={() => setAdding(true)} noAccounts={noAccounts} />
       </div>

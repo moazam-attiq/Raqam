@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Raqam.Api.Tests;
 
-public class TwoFactorTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class TwoFactorTests(TestHostFactory factory) : IClassFixture<TestHostFactory>
 {
     private const string Password = "TwoFactor-Test-Password-1!";
 

@@ -1362,3 +1362,419 @@ unique index and a 409 with the generic message from `UnitOfWork`.
 top-level category keeps a chart readable and matches how budgets count (D053).
 
 **Not verified:** written without a compiler; the user's `dotnet test` is the check.
+
+## D055 — Dashboard analytics: hand-built charts, a period in the address, validated chart colours
+
+**Date:** 2026-11-23 **Status:** accepted (the user left the chart choice to the AI: "if you think yours will look bad go with external library")
+
+**Decision:**
+- **No chart library.** Two simple forms are needed and both are plain HTML/CSS: ranked horizontal bars for spending by
+  category (all one colour, because they are ranked by size, not told apart by identity; every figure is also printed) and
+  grouped columns for income against expenses by month. HTML rather than SVG so text keeps its real size on a phone. No new
+  dependency, so no `npm install`.
+- **Colours.** Income and expense marks use `--chart-income` (blue) and `--chart-expense` (orange) in `index.css`, in both
+  themes, not the green and red used for amounts: green and red fail the colour-blind separation check in dark mode (ΔE 4.8).
+  The blue/orange pair passes every check on both surfaces (CVD ΔE 24.7 light / 26.8 dark). Text never wears these colours.
+  The chart also has a legend, a per-month hover and focus tooltip, an accessible name on every month, and a "Show table" view.
+- **Period.** This month, last month, this year, or a custom range. The presets are whole calendar months and years, so the
+  previous period (D054, same number of days before) is like for like; the previous dates are printed under the cards. The
+  choice is in the address (`?period=last-month`, `?period=custom&from=&to=`), the default is left out, and anything invalid
+  falls back to this month. A custom range cannot end after today (D051), start before 2000, or reach 3660 days (D054); an
+  invalid draft is explained and never sent.
+- **Change figures.** Worked out in the client (D054 leaves it to us): "Up 12.5%", never a percentage of 0 ("Up from Rs 0.00"),
+  a loss measured against its own size. Direction is shown by an arrow and the word, not by colour.
+- **Categories.** The top 7 and one "Other categories (n)" row past 8, so the list stays readable.
+- **Monthly chart.** Always the last 6 months ending with the month of today; it does not follow the period filter.
+- **Budgets on the dashboard.** Always the month the person is in (a budget is a monthly limit), most-used first, at most 5,
+  with the 80% and 100% alerts as on the budgets page.
+- Any transaction change also refreshes the dashboard queries.
+- **Not built:** per-account or per-category dashboard filters, a months selector for the chart, per-category trends.
+
+**Why:** the charts needed are simple enough that a library would cost more (bundle, install, styling to the brand) than it
+saves, and writing them by hand keeps them testable and accessible.
+
+**Verified (AI workspace):** 354 frontend tests, `tsc`, lint and build clean; axe-core found no violations in light and dark
+at 390, 768 and 1280 px, with the custom range open, tooltips and the table view checked; no horizontal overflow. Run against
+stubbed API answers, not the real API.
+
+## D056 — CSV import: staged in the database, two steps, four statuses
+
+**Date:** 2026-11-23 **Status:** accepted (spec §3.6, §6.2, §7.7; the user chose a made-up sample file, a saved mapping per account,
+categories in review and one balance check per batch, see D058 to D060)
+
+**Decision:**
+- **Flow.** `POST /api/v1/imports` (multipart: `file`, `accountId`) reads the file and stores every raw row: status Uploaded. The
+  answer carries the detected header row, the delimiter, the first rows and the account's saved mapping (D058). `PUT /imports/{id}/mapping`
+  evaluates every row against a mapping and stores the date, amount, direction, description, validation result and duplicate flag:
+  status Previewed. It can be repeated; a new mapping recomputes the rows. `PATCH /imports/{id}/rows` includes or excludes rows and sets
+  their category (D059). `POST /imports/{id}/confirm` (D060), `POST /imports/{id}/cancel`, `GET /imports`, `GET /imports/{id}`.
+  This replaces the spec's single `POST /imports/preview`, because the mapping can only be chosen after the person has seen the file.
+- **Statuses:** Uploaded, Previewed, Confirmed, Cancelled. The spec's Failed is dropped: a file that cannot be read is refused with a 400
+  and no batch is created, so Failed would never be set.
+- **Stored:** the original file name, its SHA-256 and each row's raw cells (jsonb) and row number. The file itself is not kept. A
+  cancelled batch keeps its summary and loses its rows, so a statement is not retained for nothing. A confirmed batch keeps its rows,
+  each pointing at the transaction it created.
+- **Same file twice:** if a Confirmed batch for the same account has the same hash, the batch carries `previouslyImportedAtUtc` and the
+  screen warns. It does not block, since the duplicate check on the rows (D059) is the real protection.
+- **One account per batch. Income and expense only:** a statement row cannot be told from a transfer; transfers are entered by hand.
+- Every batch and row is owner-scoped like every other record (D026, D033).
+
+**Why:** staging keeps preview and confirm separate and lets the person fix the mapping without uploading again.
+
+**Not verified:** written without a compiler; the user's `dotnet test` and the `AddImports` migration are the check.
+
+## D057 — Reading a statement: own CSV reader, UTF-8 only, exact date and amount layouts
+
+**Date:** 2026-11-23 **Status:** accepted
+
+**Decision:**
+- **Reader.** A small hand-written `CsvReader` in Domain, not CsvHelper (the spec lists it to evaluate when needed). The need is
+  small (quoted values, delimiters, line breaks), nothing is added to the projects, and the AI workspace cannot restore NuGet packages to
+  compile against. It is covered by tests and can be swapped inside `CsvReader` later.
+- **Limits.** 2 MB, 5000 data rows plus the header, 50 columns, 2000 characters in a cell. A zip, PDF or old Excel file is refused by its first bytes whatever it
+  is called, and so is anything containing a zero byte. A file that is not UTF-8 is refused with the instruction to save it as CSV (UTF-8); a
+  byte-order mark is removed. Cells are never interpreted, so `=SUM(A1)` is plain text.
+- **Delimiter:** comma, semicolon, tab or pipe, guessed from the lines that agree on a count, so a few account-detail lines above the
+  header do not confuse it.
+- **Header and preamble.** The person picks the header row (guessed); lines above it are ignored, lines below are data. Blank lines are skipped.
+- **Dates.** Nine exact layouts (day-first first; month-first and year-first included), parsed with the chosen layout, never guessed per
+  row. If the sample dates fit more than one layout (05/01/2026), the person chooses. A date after today plus one day (D051) or before 2000-01-01
+  is an invalid row.
+- **Amounts.** Thousands marks, currency marks (Rs, PKR and so on), a leading or trailing minus and brackets are understood. More than 2 decimals is
+  refused, never rounded (D030). Text such as "500 Dr" is refused, because one column cannot say the direction. The person chooses the
+  decimal mark, since "1,234" is ambiguous. Zero is an invalid row.
+- **Two layouts.** Signed amount: negative is an expense, positive is income, with a switch for statements that do the opposite (credit
+  cards). Debit and credit columns: a debit is an expense, a credit is income; both filled, neither filled or a negative value is an invalid row.
+- Only one description column and one optional reference column are mapped; joining several columns is not built.
+
+**Why:** a wrong date or amount is worse than a refused row, so nothing is guessed silently.
+
+**Verified:** the reader, dates and amounts have 3 test files; the user ran them: Domain tests 205 of 205 passed (2026-11-23).
+
+## D058 — The column mapping is remembered per account
+
+**Date:** 2026-11-23 **Status:** accepted (the user chose "remember per account")
+
+**Decision:**
+- A table `ImportMappings`, one row per owner and account, holds the header row, the chosen columns **by header name**, the date layout, the amount layout, the sign switch and
+  the decimal mark. It is written when a batch is confirmed, because a mapping that produced a good import is the one worth keeping. The first
+  confirm creates the row, later ones replace it.
+- On the next upload the names are looked up in the new header (ignoring case). Fields whose column is found are pre-filled; the others are left empty. The person can always change
+  everything.
+
+**Why:** a bank's export keeps its headers, so names survive a reordered column where positions would not.
+
+## D059 — Review: row statuses, duplicates, categories picked in review
+
+**Date:** 2026-11-23 **Status:** accepted (the user chose categories in review with bulk apply)
+
+**Decision:**
+- **Row status:** Valid, Invalid or PossibleDuplicate. An invalid row says what is wrong in plain words (first problem only), is always
+  excluded and cannot be included. A possible duplicate is excluded by default and the person may include it. A valid row is included by default.
+- **Duplicate check.** A fingerprint (SHA-256) of the account, date, amount, direction, the description with spaces collapsed and
+  lowercase, and the reference when one is mapped. Inside the file the later row with an equal fingerprint is flagged (the first stays
+  valid), so two real coffees in a day are flagged, not lost, and can be included. Against the ledger: an existing transaction on the same account with
+  the same date, amount, type and description. Transactions do not store a reference, so it is not compared there. Date plus amount alone is never enough.
+- **Categories.** Imported rows start uncategorised; nothing is guessed. In the review the person picks a category for a row or for many selected rows
+  at once. An income category only fits an income row and an expense category an expense row; a mismatch is refused (400) rather than skipped.
+  Confirm refuses while any included row has no category and says how many.
+- **Changing the mapping after review** recomputes the rows, so row choices (inclusion, categories) are reset; the screen says so before it does it.
+- **Not built:** editing a row's description, amount or date in the review (exclude it and add it by hand, or fix the file), automatic
+  categorisation rules.
+
+**Why:** the transaction rules need a category on every income and expense (spec §6.2), and the person knows best which one a statement line is.
+
+## D060 — Confirm: all-or-nothing, repeatable, balance checked once for the batch
+
+**Date:** 2026-11-23 **Status:** accepted (the user chose "check the final balance once")
+
+**Decision:**
+- Confirm creates one transaction per included row with `Transaction.Create`, the same rules as typing it in (dates, category type, archived
+  references), so an import cannot create what manual entry refuses. `Transactions.ImportBatchId` (nullable, owner-scoped foreign key, Restrict) links each to its batch.
+- **Balance (D049).** The net effect of the whole approved batch on each account is checked once against the account's balance with `BalanceGuard`, not row by row. A statement in
+  file order, where a withdrawal comes before the deposit that covers it, is therefore not refused for that. If the final balance would go below zero, the whole confirm is refused
+  with the usual message and nothing is created.
+- **All or nothing:** the transactions, the row links, the batch's Confirmed status and counts, and the saved mapping (D058) go in one save, so one database transaction.
+- **Repeatable:** confirming a Confirmed batch returns the same summary and creates nothing. The batch carries a version (D027), so two simultaneous confirms conflict (409)
+  instead of creating twice. An Uploaded batch (no mapping yet) is refused with a 400; a Cancelled one with a 409.
+- **Cancel** works on Uploaded and Previewed batches. A Confirmed batch cannot be undone as a batch; its transactions are edited or deleted like any other (D029).
+- The batch keeps the counts the spec names: total rows, imported, possible-duplicate and invalid rows.
+
+**Why:** a half-imported statement is hard to recognise and worse to clean up, and a double click must never double the entries.
+
+**Not verified:** written without a compiler; the user's `dotnet test` is the check.
+
+
+## D061 — CSV import frontend: resumable batch pages and page-scoped bulk review
+
+**Date:** 2026-12-17 **Status:** implemented; real-API browser verification pending
+
+**Decision:**
+- Use the existing app shell and UI kit, at `/imports` (upload/history)
+  and `/imports/:id` (mapping, review or closed-batch summary); no new packages.
+- Mapping defaults to the applied mapping, the account's suggested mapping
+  or the guessed header with other fields empty. Choosing a different header
+  clears column choices. Previewing a changed mapping explicitly confirms
+  the reset of prior review choices (D059).
+- Rows are paginated 50 at a time. Bulk selection is limited to the current
+  page and clears when the page/filter changes or a row update succeeds.
+  Bulk categories require a single transaction direction. Each change is
+  persisted immediately through the existing API; invalid rows cannot be
+  selected, and possible duplicates are not included automatically.
+- Confirmation uses server counts; it is disabled if there are no approved
+  rows or if included rows need categories. Confirmation and cancellation ask
+  first; errors leave the staged batch open. Confirm refreshes ledger-dependent
+  query caches. The existing shared client sends multipart and PATCH with CSRF.
+- The history uses the API's latest 100 summaries. Open batches are resumable
+  without re-upload. No automatic categorisation, transfer import or undo of
+  a confirmed batch is introduced.
+
+**Why:** reuse the established frontend architecture and avoid duplicating
+financial rules in the browser. Page-scoped selection makes the exact rows
+being changed visible, and the API remains the authority on confirmation.
+
+
+## D062 — Recurring scheduler: scoped background worker and hosted trigger
+
+**Date:** 2026-12-17 **Status:** accepted by user; scheduling implementation pending
+
+- The user accepted a small .NET API background worker with an external scheduled
+  trigger for production reliability. Do not assume that a sleeping web service
+  will execute timers. The external trigger, credentials (if needed), and hosted
+  configuration remain to be wired and verified in M7/M10; do not create an
+  unauthenticated ledger-generation endpoint.
+- Compute the due calendar date in Pakistan time (PKT, UTC+05:00); keep timestamps
+  UTC and occurrence/transaction dates date-only. A scheduler may process only
+  an active schedule's next unresolved occurrence if it equals today.
+- The generator derives the owner from the persisted schedule, not a client
+  request. Owner-scoped API commands use the authenticated principal. Use one
+  scoped unit of work per occurrence and preserve the normal ledger rules (D049,
+  D051). Insufficient balance or archived/mismatched references block posting;
+  never advance the occurrence when generation fails.
+
+## D063 — Recurrence date arithmetic and editable template
+
+**Date:** 2026-12-17 **Status:** accepted monthly rule; domain implemented
+
+- Daily, weekly (start date's weekday), monthly (original start date's day).
+  Clamp to the last date in shorter months, then return to the original day.
+  For example, January 31 → February 28/29 → March 31. The end date is inclusive.
+- Schedule templates are income or expense, with a positive amount and an
+  active owner-scoped account and same-direction category; transfers are not
+  scheduled in this initial scope (spec §3.8 provides one account).
+- The original start date and frequency can be edited for unresolved occurrences.
+  Recalculate the next occurrence strictly after the monotonic resolved-date
+  watermark, so an edit never regenerates a handled date. Edits never change
+  generated transactions. Completed and cancelled schedules are closed.
+- Pausing prevents generation without changing the next unresolved date;
+  resuming exposes missed dates for review. No dates are silently discarded.
+  Cancelling stops future generation and leaves prior ledger transactions alone.
+
+## D064 — Missed occurrences require explicit review; idempotency
+
+**Date:** 2026-12-17 **Status:** accepted catch-up policy; domain implemented
+
+- Missed means the next unresolved date is earlier than today. The user chose
+  explicit review/approval rather than automatic backfill. Handle occurrences
+  oldest-first, so a backlog blocks automatic posting of a later date until the
+  older ones are resolved. A user can explicitly generate (at the occurrence's
+  original date) or skip a due occurrence. A future occurrence cannot be
+  generated or skipped. An automatic worker cannot approve a missed occurrence.
+- Persist a monotonic `LastResolvedOccurrence` (posted or explicitly skipped) and
+  `LastGeneratedOccurrence` (posted only). The domain advances next date exactly
+  once per resolution and rejects stale or future dates. Completing the last
+  occurrence closes the schedule.
+- Persistence/generation plan: link the generated transaction to the schedule
+  and its immutable occurrence date, with a unique (owner, schedule, occurrence)
+  constraint and the schedule's xmin concurrency token. Commit the ledger
+  transaction and watermark in a single database save; never advance on failure.
+  Even when a generated transaction is later deleted or edited, the handled
+  occurrence stays resolved and cannot be automatically recreated.
+- For initial review, the user will be able to see and resolve missed or blocked
+  occurrences; full notification inbox remains M9. The domain model does not
+  post ledger transactions itself. Database integration, generation, scheduler
+  and UI are the following implementation steps.
+
+
+## D065 — Recurrence persistence and generation API
+
+**Date:** 2026-12-17 **Status:** implemented, local migration and real-DB verification pending
+
+- `RecurringTransactions` is an owner-scoped template table, with status, next date,
+  last resolved/generated dates, and xmin concurrency token. Ledger transactions
+  have nullable `RecurringTransactionId` and immutable `RecurringOccurrenceDate`.
+  The unique partial index on (owner, schedule, occurrence date) rejects a duplicate
+  generation; the owner-scoped FK is Restrict. Both fields must be present together
+  and an entry cannot be both CSV-imported and recurrence-generated.
+- Resolve a single exact occurrence per unit of work. Explicit POST generate/skip
+  includes the date and the schedule version seen by the client. Replays at or
+  behind the resolved watermark return AlreadyResolved even after a transaction
+  was deleted. A stale version for an unresolved date is 409; future/paused or
+  otherwise invalid occurrence requests are refused. Normal ledger validation and
+  BalanceGuard run before the schedule advances. The transaction and watermark
+  commit together in one save. The worker gets a separate internal generation
+  entry point using server-derived owner/id/date candidates, not an HTTP owner ID.
+- The repository's worker query selects active schedules with next date exactly
+  today; income is ordered before expenses so today's income can fund today's
+  expenses where possible. Worker must use a fresh DI scope per candidate and
+  discard failed scopes. The worker/timer and external trigger are not active yet.
+- API: `GET/POST /api/v1/recurring-transactions`, `GET/PUT /{id}`,
+  `POST /{id}/pause|resume|cancel|generate|skip`. Lifecycle commands send the
+  last-seen version. List/detail includes `needsReview` and `dueToday` relative
+  to the PKT calendar date. These are normal authenticated owner-scoped and
+  CSRF-protected endpoints; there is no public automatic-generation endpoint.
+
+
+## D066 — Worker scheduling, safe test hosts and live blocked-state guidance
+
+**Date:** 2026-12-17 **Status:** implemented; updated backend tests pending local run
+
+- The user’s 509/509 passing full backend tests verify D065 persistence and
+  generation. The background service now runs an initial sweep and waits 60
+  seconds after each completed sweep by default (configurable 10–3600). Each
+  sweep scans active due-today PKT candidates and creates a separate scoped
+  unit of work per item. No overlapping sweep inside one process; the existing
+  unique index/xmin resolve competing hosts or user approval. Failures do not
+  advance a date or stop later candidates; a failed scan retries next interval.
+  Cancellation stops processing. No past-date automatic catch-up.
+- Default `RecurringWorker:Enabled` is false, development launch profiles enable
+  it, and all integration-test hosts explicitly force it off. Stop a separate
+  development API before integration tests against the shared local DB.
+  Deployment sets `RecurringWorker__Enabled=true` only after migration.
+- GET list/detail returns nullable `blockedReason` for active due/missed dates:
+  account/category unavailable, category mismatch or insufficient balance.
+  This is an owner-scoped live eligibility snapshot, not a persisted failure or
+  a guarantee of success; final posting rechecks domain/ledger/concurrency.
+  Mutation responses do not run additional read queries after committing.
+- For deployment, configure a permitted external scheduled wake/check of the
+  existing `GET /health` endpoint, so the worker can run on process startup or
+  while awake. Health itself does not post money. Provider schedule, idle
+  behaviour, allowed usage and real hosted reliability must be validated at
+  M10; no public generation endpoint or external job is installed here.
+
+
+## D067 — Recurring frontend and dashboard reminders
+
+**Date:** 2026-12-17 **Status:** implemented; local real-API browser check pending
+
+- Reuse the established React/TanStack Query, themed shared components, cookie
+  authentication and CSRF client. Sidebar route `/recurring-transactions` shows
+  all schedules ordered by attention/next date, with active, paused, closed and
+  attention filters. Form uses active account/category choices, PKR validation,
+  PKT start default, date-only fields (including future dates and optional end).
+  A template may be more than its current account balance; server checks when
+  an occurrence posts, not when the template is created.
+- Review only the active next date when due/missed. Confirm post/skip with the
+  exact date/version captured when opening the dialog; never substitute a date
+  advanced by a poll. Lifecycle commands confirmed; edits respect the
+  captured version and offer load-latest on 409. Render blocked reason from the
+  server, allow retry, and mark completed/cancelled as read-only. The form checks
+  actual date drafts so invalid text cannot accidentally save a previous date.
+  Generated ledger entries have a Recurring badge.
+- Dashboard card lists the first five active schedules, putting attention
+  before upcoming; the attention count and link include all missed/blocked
+  schedules. This is a reminder, not a notification inbox (M9) or a projection
+  included in actual ledger totals.
+- Poll a shared recurring list every 30 seconds while signed in and visible;
+  on tab refocus refresh. Compare last generated date to detect a worker/other
+  session posting, then invalidate ledger, accounts, budgets and dashboard
+  queries. User-command and account/category/ledger/import changes invalidate
+  recurring eligibility. No server push or new dependencies.
+- User confirmed 515/515 standard backend tests, including scheduler test cases.
+  Full hosted wake behaviour remains M10.
+
+
+## D068 — Virtual savings goals and append-only contribution history
+
+**Date:** 2026-12-17 **Status:** M8 implementation choice based on spec §3.9
+
+- Savings contributions are planning allocations, never account movements,
+  income or expenses. Actual transfers to savings accounts are recorded using
+  the existing transfer command, not a second transaction from a goal.
+- A goal owns positive contribution and reversal history events; reverse a
+  whole individual contribution once, keeping the original and reversal dates
+  and notes. No destructive history deletion or partial reversal in this phase.
+- Saved amount = contributions minus reversals. Remaining is floored at zero,
+  completion derives from meeting/exceeding the target and can change after
+  reversal or target edit. Additional allocations beyond target are allowed.
+  Archived goals retain history and are read-only; no new contributions or
+  reversals. No bank account or available cash is reserved by a virtual goal.
+- Contribution/reversal dates must be real nonfuture transaction-style dates
+  (D051 server tolerance); reversal date cannot precede original. Goal target
+  date is optional and may be past/future, independent of progress.
+
+## D069 — Protected debt ledger movements and immutable financial terms
+
+**Date:** 2026-12-17 **Status:** M8 implementation choice based on spec §3.10/6.4
+
+- Keep the canonical transaction ledger (D006); add distinct protected types
+  DebtLent (out), DebtBorrowed (in), DebtRepaymentReceived (in), and
+  DebtRepaymentPaid (out). Each is single-account with positive amount, no
+  category/destination, immutable owner/debt source, optional repayment ID
+  (only for repayment entries). Link exactly one origination and one movement
+  per repayment. Debt and repayment records never also independently alter
+  the balance. No use of normal income/expense entries or synthetic accounts.
+- Only the debt service can create these entries via domain factories; normal
+  transaction create/edit/delete/import/recurrence paths cannot forge or
+  independently change them. Account history and transaction list will display
+  debt movements distinctly; normal income/expense totals, budget spending,
+  monthly analytics and income/expense import matching exclude them.
+- Record principal on an active account. Each repayment uses an active
+  owner account, possibly different, and must be positive, no greater than
+  outstanding, on/after origination and not in the future (D051 tolerance).
+  Outstanding = original minus repayment total; settled at zero; overdue when
+  positive outstanding and optional due date has passed. No interest or
+  overpayment workflow. Debt metadata (person, due date, notes) can be edited;
+  direction, original amount/account/date and posted repayment history remain
+  immutable to avoid rewriting money. No independent delete/reversal of debt
+  postings in this initial scope.
+
+## D070 — Atomic history writes, versioning and request identity
+
+**Date:** 2026-12-17 **Status:** M8 implementation choice; persistence implemented, DB verification pending
+
+- Owner derives from authenticated user. The domain aggregates own history
+  and derive totals; load complete relevant history for writes. Each history
+  change increments an aggregate revision, ensuring EF changes the root even
+  if the timestamp is unchanged. PostgreSQL xmin on the root and BalanceGuard
+  on cash-decreasing accounts protect concurrent changes; use transactionally
+  atomic saves of debt/repayment and linked ledger row.
+- Stable caller-generated request IDs for debt creation, repayment and savings
+  history writes, owner-/aggregate-scoped uniqueness plus one reversal per
+  original contribution. API will check equal replays and refuse reuse with
+  different payload; domain refuses duplicate history requests. Unique source
+  linkage prevents more than one ledger movement per debt principal or repayment.
+- Persistence now uses owner-scoped composite FKs, unique request and source
+  indexes, debt movement shape check constraints and transaction type varchar(32).
+  A single EF save writes each debt movement and associated history. Outgoing
+  cash uses BalanceGuard, and both debt directions explicitly mark the account
+  row for xmin conflict protection even if timestamps match. Ordinary writes
+  cannot create, update or delete these linked movements.
+- Equal replay returns the existing identity and current aggregate state;
+  history commands return `AlreadyRecorded`. Conflicting payload reuse returns
+  409. If simultaneous calls conflict at save, retry with the same request ID.
+  Debt creation compares an immutable SHA-256 digest of normalized original
+  editable metadata along with original financial terms so replays remain
+  safe even after editing details.
+- The migration downgrade refuses to drop tables while debt or savings data
+  exists. Standard database migration and integration tests remain local.
+
+## D071 — M8 frontend snapshot and safe retry behaviour
+
+**Date:** 2026-12-17 **Status:** Implemented, user browser acceptance pending
+
+- Goal and debt list/detail routes use server-calculated progress, outstanding
+  and due status; display archived goals on request and filter debt by
+  outstanding, settled, attention or direction. Dashboard totals are separate
+  from income/expense and account balance figures.
+- A protected history or debt-create form generates a UUID and retains the
+  normalized payload for identical retries. On an ambiguous network/server
+  failure the fields lock; retry uses the frozen payload or close and review
+  records before adding another entry. Only in-memory form state is retained;
+  request IDs are not persisted across a dialog close or browser reload.
+  Non-idempotent goal creation is not blindly retried.
+- Versioned conflicts require review of a fresh record. Debt cash submissions
+  describe the selected account's inflow/outflow before posting and use the
+  existing protected API, never a second ordinary transaction. Virtual goal
+  contributions invalidate only savings queries. Debt cash mutations invalidate
+  debts and account/transaction/dashboard/budget/recurring queries.

@@ -1,17 +1,22 @@
 import { useState } from 'react'
-import { ArrowLeftRight, LayoutDashboard, LogOut, Menu, PiggyBank, ShieldCheck, Tags, Wallet, X } from 'lucide-react'
+import { ArrowLeftRight, FileUp, HandCoins, LayoutDashboard, LogOut, Menu, PiggyBank, Repeat, ShieldCheck, Tags, Target, Wallet, X } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import { cn } from '@/lib/cn'
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
 import { useSession, useSignOut } from '@/features/auth/session'
 import { Wordmark } from './Wordmark'
+import { useRecurringSchedules } from '@/features/recurring-transactions/recurring-api'
 
 const navigation = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/accounts', label: 'Accounts', icon: Wallet, end: false },
   { to: '/categories', label: 'Categories', icon: Tags, end: false },
   { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight, end: false },
+  { to: '/recurring-transactions', label: 'Recurring', icon: Repeat, end: false },
+  { to: '/imports', label: 'Imports', icon: FileUp, end: false },
   { to: '/budgets', label: 'Budgets', icon: PiggyBank, end: false },
+  { to: '/savings-goals', label: 'Savings goals', icon: Target, end: false },
+  { to: '/debts', label: 'Debts', icon: HandCoins, end: false },
   { to: '/security', label: 'Security', icon: ShieldCheck, end: false },
 ]
 
@@ -67,6 +72,7 @@ function SignOutButton({ variant }: { variant: 'plain' | 'side' }) {
  * bar with a menu button, and the theme toggle stays on that bar.
  */
 export function AppShell() {
+  useRecurringSchedules(true)
   const [menuOpen, setMenuOpen] = useState(false)
   const session = useSession()
 

@@ -5,12 +5,17 @@ using Microsoft.AspNetCore.Authorization;
 using Raqam.Api.ErrorHandling;
 using Raqam.Api.HealthChecks;
 using Raqam.Api.Services;
+using Raqam.Api.Services.Recurring;
 using Raqam.Api.Startup;
 using Raqam.Api.Validation;
 using Raqam.Application.Accounts;
 using Raqam.Application.Budgets;
 using Raqam.Application.Dashboard;
 using Raqam.Application.Categories;
+using Raqam.Application.Debts;
+using Raqam.Application.SavingsGoals;
+using Raqam.Application.Imports;
+using Raqam.Application.RecurringTransactions;
 using Raqam.Application.Ledger;
 using Raqam.Application.Transactions;
 using Raqam.Application.Common;
@@ -68,6 +73,19 @@ builder.Services.AddScoped<LedgerService>();
 builder.Services.AddScoped<BalanceGuard>();
 builder.Services.AddScoped<BudgetService>();
 builder.Services.AddScoped<DashboardService>();
+builder.Services.AddScoped<ImportService>();
+builder.Services.AddScoped<SavingsGoalService>();
+builder.Services.AddScoped<DebtService>();
+builder.Services.AddScoped<RecurringTransactionService>();
+builder.Services.AddScoped<RecurringOccurrenceGenerator>();
+builder.Services.AddScoped<IRecurringOccurrenceProcessor>(services => services.GetRequiredService<RecurringOccurrenceGenerator>());
+builder.Services.AddOptions<RecurringWorkerOptions>()
+    .BindConfiguration(RecurringWorkerOptions.SectionName)
+    .Validate(options => options.IntervalSeconds is >= 10 and <= 3600,
+        "RecurringWorker:IntervalSeconds must be between 10 and 3600.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<IRecurringScheduleRunner, RecurringScheduleRunner>();
+builder.Services.AddHostedService<RecurringWorker>();
 
 // Everything requires authentication unless explicitly marked [AllowAnonymous] or
 // .AllowAnonymous() (business rule 4: every financial endpoint is owner-scoped, and an

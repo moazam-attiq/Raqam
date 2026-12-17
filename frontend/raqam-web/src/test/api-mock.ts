@@ -30,14 +30,18 @@ export function mockApi(handler: (call: Call) => Response | undefined) {
         method: init?.method ?? 'GET',
         path,
         query: Object.fromEntries(new URLSearchParams(search)),
-        body: init?.body ? JSON.parse(String(init.body)) : undefined,
+        body: init?.body instanceof FormData ? init.body : init?.body ? JSON.parse(String(init.body)) : undefined,
         headers: (init?.headers ?? {}) as Record<string, string>,
       }
       calls.push(call)
       if (path === '/auth/csrf-token') {
         return json({ token: 'test-token' })
       }
-      return handler(call) ?? json({ title: `No test answer for ${call.method} ${path}` }, 500)
+      const response = handler(call)
+      if (response) return response
+      // The signed-in shell polls schedules globally. Existing feature tests default to no schedules.
+      if (call.method === 'GET' && ['/recurring-transactions', '/savings-goals', '/debts'].includes(path)) return json([])
+      return json({ title: `No test answer for ${call.method} ${path}` }, 500)
     }),
   )
   return { calls, sent: (method: string, path: string) => calls.filter((c) => c.method === method && c.path === path) }

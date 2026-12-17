@@ -30,7 +30,7 @@ import {
   useUpdateTransaction,
 } from './transactions-api'
 import type { TransactionInput } from './transactions-api'
-import type { Transaction, TransactionType } from './types'
+import { isOrdinaryTransaction, type OrdinaryTransaction, type TransactionType } from './types'
 
 const schema = z
   .object({
@@ -74,7 +74,7 @@ const typeLabels: Record<TransactionType, string> = { Expense: 'Expense', Income
 
 export interface TransactionFormProps {
   /** Present when editing. */
-  transaction?: Transaction
+  transaction?: OrdinaryTransaction
   /** Every account and category, archived ones included: an old transaction may still point at one. */
   accounts: Account[]
   categories: Category[]
@@ -94,7 +94,7 @@ export function TransactionFormDialog({ open, onOpenChange, ...form }: Transacti
   )
 }
 
-function toFormValues(transaction: Transaction): FormValues {
+function toFormValues(transaction: OrdinaryTransaction): FormValues {
   return {
     type: transaction.type,
     amount: transaction.amount.toFixed(2),
@@ -264,6 +264,10 @@ function TransactionForm({ transaction, accounts, categories, onDone }: Transact
     setReloading(true)
     try {
       const latest = await transactionsApi.get(transaction.id)
+      if (!isOrdinaryTransaction(latest)) {
+        setFormError("This debt movement cannot be edited here.")
+        return
+      }
       reset(toFormValues(latest))
       setVersion(latest.version)
       setStale(false)

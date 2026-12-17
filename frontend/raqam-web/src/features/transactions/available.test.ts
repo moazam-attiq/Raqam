@@ -10,6 +10,14 @@ const tx = (overrides: Partial<Transaction>): Transaction => ({
 })
 
 describe('effectOn', () => {
+  it.each([
+    ['DebtLent', -60], ['DebtBorrowed', 60],
+    ['DebtRepaymentReceived', 60], ['DebtRepaymentPaid', -60],
+  ] as const)('handles %s as a single-account movement', (type, amount) => {
+    expect(effectOn(tx({ type }), A)).toBe(amount)
+    expect(effectOn(tx({ type }), B)).toBe(0)
+  })
+
   it('takes an expense from its account and ignores others', () => {
     expect(effectOn(tx({}), A)).toBe(-60)
     expect(effectOn(tx({}), B)).toBe(0)

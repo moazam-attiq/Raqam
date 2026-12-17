@@ -11,9 +11,9 @@ import type { Category } from '@/features/categories/categories-api'
 import { categoryOptions } from '@/features/categories/category-options'
 import { todayApiDate } from '@/lib/dates'
 import { datesChanged, hasActiveFilters } from './transaction-filters'
-import { SEARCH_MAX, transactionSortLabels, transactionSorts, transactionTypes } from './transactions-api'
+import { SEARCH_MAX, transactionSortLabels, transactionSorts, ledgerTransactionTypes } from './transactions-api'
 import type { TransactionFilters, TransactionSort } from './transactions-api'
-import type { TransactionType } from './types'
+import { ledgerTypeLabels, type LedgerTransactionType } from './types'
 
 interface TransactionFilterBarProps {
   filters: TransactionFilters
@@ -59,11 +59,11 @@ export function TransactionFilterBar({ filters, onChange, onClear, accounts, cat
         </FormField>
         <FormField label="Type">
           {(field) => (
-            <Select {...field} value={filters.type} onChange={(event) => onChange({ type: event.target.value as TransactionType | '' })}>
+            <Select {...field} value={filters.type} onChange={(event) => onChange({ type: event.target.value as LedgerTransactionType | '' })}>
               <option value="">All types</option>
-              {transactionTypes.map((type) => (
+              {ledgerTransactionTypes.map((type) => (
                 <option key={type} value={type}>
-                  {type}
+                  {ledgerTypeLabels[type]}
                 </option>
               ))}
             </Select>

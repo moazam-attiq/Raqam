@@ -38,6 +38,11 @@
   --expense-soft: #fae1dd;
   --transfer: #1f5e9e;
   --transfer-soft: #dcebfa;
+  /* Chart marks for income and expense (M5). Blue and orange rather than green and red: the pair
+     stays apart for colour-blind readers. Checked with the data-viz validator against both
+     surfaces; text never wears these, it stays in the text tokens. */
+  --chart-income: #2a78d6;
+  --chart-expense: #eb6834;
   --warn: #7a4e00;
   --warn-soft: #fbebc6;
   --danger: #b3321f;
@@ -86,6 +91,8 @@
   --expense-soft: #41191b;
   --transfer: #7cb8f5;
   --transfer-soft: #14304f;
+  --chart-income: #3987e5;
+  --chart-expense: #d95926;
   --warn: #f2c25e;
   --warn-soft: #3a2c0b;
   --danger: #ff937f;
@@ -133,6 +140,8 @@
   --color-expense-soft: var(--expense-soft);
   --color-transfer: var(--transfer);
   --color-transfer-soft: var(--transfer-soft);
+  --color-chart-income: var(--chart-income);
+  --color-chart-expense: var(--chart-expense);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --color-danger: var(--danger);

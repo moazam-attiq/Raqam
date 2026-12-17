@@ -41,7 +41,11 @@ public sealed record TransactionResponse(
     string? Merchant,
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc,
-    uint Version);
+    uint Version,
+    Guid? RecurringTransactionId = null,
+    DateOnly? RecurringOccurrenceDate = null,
+    Guid? DebtId = null,
+    Guid? DebtRepaymentId = null);
 
 public enum TransactionSort
 {
@@ -86,5 +90,9 @@ public static class TransactionMappings
         transaction.Merchant,
         transaction.CreatedAtUtc,
         transaction.UpdatedAtUtc,
-        transaction.Version);
+        transaction.Version,
+        transaction.RecurringTransactionId,
+        transaction.RecurringOccurrenceDate,
+        transaction.DebtId,
+        transaction.DebtRepaymentId);
 }

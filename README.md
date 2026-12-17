@@ -4,12 +4,16 @@ Raqam (رقم, "amount") is a personal finance and expense tracker: a single-use
 PKR-first web application for tracking accounts, income, expenses, transfers,
 budgets, and more.
 
-Status: M3 (core financial domain and database) complete; M4 (core frontend) in
-progress. The API manages accounts, categories, and income / expense / transfer
-transactions with ledger-based balances, behind cookie authentication and
-optional 2FA. The frontend has its foundation (app shell, theme, UI kit, API
-client) and placeholder pages; the feature screens are being built — see
-`.ai/ROADMAP.md`.
+Status: M0–M7 are complete; the user confirmed the recurring walkthrough
+after 515 backend and 389 frontend tests passed. M8 (savings goals and debts)
+is in progress: user verified 392 domain and 185 API tests (577 total).
+Savings goal and debt management screens, protected ledger integration and
+dashboard summaries are implemented; local browser acceptance remains.
+Production recurring wake/trigger configuration is pending deployment.
+The app supports accounts, categories, income / expense / transfer transactions,
+budgets, recurring schedules, savings goals, lent/borrowed debt and repayments,
+dashboard analytics and CSV statement import, behind cookie authentication
+and optional 2FA. See `.ai/ROADMAP.md`.
 
 - Specification: [docs/raqam-project-specification.md](docs/raqam-project-specification.md)
 - Project memory and current state: [.ai/CONTEXT.md](.ai/CONTEXT.md)
@@ -101,7 +105,29 @@ curl http://localhost:5196/health
 A healthy response confirms the API can also reach the database. The OpenAPI
 document is served in Development at http://localhost:5196/openapi/v1.json.
 
+### Recurring worker (M7)
+
+The local launch profiles enable automatic recurring generation. The worker checks
+on startup and then every 60 seconds after each sweep, posting only active
+occurrences due today in Pakistan time. Missed or blocked dates remain unresolved
+for review. The default config is disabled; when hosting, after applying the
+migration, opt in with `RecurringWorker__Enabled=true`. Optionally set
+`RecurringWorker__IntervalSeconds=60` (10–3600 seconds). A hosted wake/check of
+`GET /health` is planned, subject to the host's permitted usage and verified
+wake behaviour; no external job is yet configured. Health does not post money.
+
+The **Recurring** sidebar page creates/edits schedules, pauses/resumes/cancels,
+and lets the owner explicitly post or skip any next due or missed date. The
+dashboard shows upcoming schedules and a review link for missed/blocked dates.
+Amounts remain scheduled until a ledger transaction posts. While signed in,
+the browser refreshes schedules every 30 seconds in the foreground and when
+the tab regains focus, refreshing ledger-dependent data on observed posting.
+
 ## Run the backend tests
+
+Stop any separately running development API first to prevent its worker from
+processing test schedules against the shared local database. Integration test
+hosts explicitly disable automatic scheduling.
 
 ```bash
 cd backend
@@ -286,10 +312,36 @@ Vite forwards them to the API (self-signed dev certificate accepted), so the
 auth cookie and CSRF header behave as in production. The sign-in cookie is
 `Secure`; Chrome and Firefox accept it on `http://localhost`, Safari may not.
 
-Pages: Dashboard, Accounts (and each account's history), Categories, Transactions, Security.
+Pages: Dashboard, Accounts (and each account's history), Categories, Transactions, Imports, Budgets, Security.
 An account never goes below zero and a transaction cannot be dated in the future; the forms
 show what is available and stop at today, and the API refuses the same things. The transactions
 list opens on this month so far; choose an earlier From date to look back.
+
+The Dashboard shows this month by default; switch to last month, this year or a custom range (the choice is kept in the address).
+It lists income, expenses and net against the period just before, spending by category, income against expenses for the last 6
+months (with a table view) and this month's budgets. Budgets (`/budgets`) are monthly limits, overall or per category, with a
+warning at 80% and when the limit is passed. Transfers never count as income or spending. The API behind them:
+`/api/v1/budgets` and `/api/v1/dashboard/summary` and `/monthly` (see `docs/architecture.md`).
+
+### Import a CSV statement
+
+Open **Imports**, select an active account and upload a UTF-8 CSV (up to 2 MB,
+5,000 data rows). Review the sample and select the header, date, description,
+optional reference and amount columns. Both signed amounts and separate
+debit/credit columns are supported. A confirmed mapping is remembered per account.
+
+Review the parsed rows, assign income/expense categories individually or to
+selected rows on the current page, and exclude anything you do not want to
+import. Invalid rows cannot be included; possible duplicates are excluded
+by default. The ledger is only changed when you confirm; a confirmation
+can be retried without creating a second set of transactions. Open imports
+can be resumed or cancelled from history. A confirmed batch is not reversible
+as a whole; edit/delete individual transactions instead.
+
+For testing, use the made-up files in [docs/samples](docs/samples/)
+with a disposable local account. The dates are in September 2025; adjust
+the Transactions and Dashboard periods to see them. Transfers are entered
+manually. The API flow and limits are described in [docs/architecture.md](docs/architecture.md).
 
 Scripts: `npm run build` (typecheck and production build), `npm run lint`,
 `npm test` (Vitest + Testing Library; the API is mocked at `fetch`),

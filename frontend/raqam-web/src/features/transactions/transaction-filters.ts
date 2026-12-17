@@ -1,8 +1,8 @@
 import dayjs from 'dayjs'
 import { API_DATE_FORMAT, parseApiDate, todayApiDate } from '@/lib/dates'
-import { SEARCH_MAX, transactionSorts, transactionTypes } from './transactions-api'
+import { SEARCH_MAX, transactionSorts, ledgerTransactionTypes } from './transactions-api'
 import type { TransactionFilters, TransactionSort } from './transactions-api'
-import type { TransactionType } from './types'
+import type { LedgerTransactionType } from './types'
 
 export const DEFAULT_SORT: TransactionSort = 'DateDesc'
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -37,7 +37,7 @@ export function parseFilters(params: URLSearchParams, today: string = todayApiDa
   return {
     from: date('from') || range.from,
     to: date('to') || range.to,
-    type: (transactionTypes as readonly string[]).includes(type) ? (type as TransactionType) : '',
+    type: (ledgerTransactionTypes as readonly string[]).includes(type) ? (type as LedgerTransactionType) : '',
     accountId: id('account'),
     categoryId: id('category'),
     search: (params.get('q') ?? '').trim().slice(0, SEARCH_MAX),

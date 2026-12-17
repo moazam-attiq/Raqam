@@ -1,0 +1,11 @@
+Raqam Sample Bank,,,
+Made-up statement for testing,,,
+Date,Description,Reference,Amount
+01/09/2025,Salary September,SAL-0901,"150,000.00"
+03/09/2025,Grocery store,POS-1001,-4500.50
+05/09/2025,Electricity bill,BILL-77,-7200.00
+05/09/2025,Electricity bill,BILL-77,-7200.00
+31/09/2025,Date that does not exist,X-1,-100.00
+10/09/2025,Amount that is not a number,X-2,abc
+12/09/2025,,X-3,-50.00
+15/09/2025,Mobile top-up,POS-1002,-1000.00

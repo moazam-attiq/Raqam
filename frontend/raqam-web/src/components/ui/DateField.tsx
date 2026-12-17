@@ -1,5 +1,5 @@
 import * as Popover from '@radix-ui/react-popover'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { CalendarDays } from 'lucide-react'
 import { DayPicker } from 'react-day-picker'
 import { formatDate, parseTypedDate, toApiDate, toCalendarDate } from '@/lib/dates'
@@ -10,6 +10,9 @@ interface DateFieldProps {
   /** The date as the API carries it ("2026-05-18"), or "" for none. */
   value: string
   onChange: (value: string) => void
+  /** Optional raw draft for forms that must reject invalid text instead of saving the previous date. */
+  onDraftChange?: (text: string) => void
+  calendarLabel?: string
   /** The latest date that can be chosen, in API format. Later days are greyed out in the calendar and refused when typed. */
   maxDate?: string
   id?: string
@@ -23,8 +26,9 @@ interface DateFieldProps {
  * and out is always the API format. A typed date that does not parse is flagged and the
  * previous value is kept, so a half-typed date can never be saved by accident.
  */
-export function DateField({ value, onChange, maxDate, id, disabled, ...aria }: DateFieldProps) {
+export function DateField({ value, onChange, onDraftChange, calendarLabel = 'Choose date', maxDate, id, disabled, ...aria }: DateFieldProps) {
   const [text, setText] = useState(formatDate(value))
+  const typedErrorId = useId()
   const [typedError, setTypedError] = useState<string | null>(null)
   const [syncedValue, setSyncedValue] = useState(value)
   const [open, setOpen] = useState(false)
@@ -70,9 +74,12 @@ export function DateField({ value, onChange, maxDate, id, disabled, ...aria }: D
         value={text}
         disabled={disabled}
         invalid={typedError !== null || aria['aria-invalid'] === true}
-        aria-describedby={aria['aria-describedby']}
+        aria-describedby={[aria['aria-describedby'], typedError ? typedErrorId : undefined].filter(Boolean).join(' ') || undefined}
         className="pr-11"
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => {
+          setText(event.target.value)
+          onDraftChange?.(event.target.value)
+        }}
         onBlur={commit}
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
@@ -82,7 +89,7 @@ export function DateField({ value, onChange, maxDate, id, disabled, ...aria }: D
         }}
       />
       {typedError && (
-        <p role="alert" className="mt-1.5 text-xs font-medium text-danger">
+        <p id={typedErrorId} role="alert" className="mt-1.5 text-xs font-medium text-danger">
           {typedError}
         </p>
       )}
@@ -90,7 +97,7 @@ export function DateField({ value, onChange, maxDate, id, disabled, ...aria }: D
         <Popover.Trigger asChild>
           <button
             type="button"
-            aria-label="Choose date"
+            aria-label={calendarLabel}
             disabled={disabled}
             className={cn(
               'absolute right-1 top-1 inline-flex size-8 items-center justify-center rounded-md text-muted hover:bg-sunken hover:text-fg',
@@ -117,6 +124,9 @@ export function DateField({ value, onChange, maxDate, id, disabled, ...aria }: D
               disabled={latest ? { after: latest } : undefined}
               onSelect={(date) => {
                 if (date) {
+                  setText(formatDate(date))
+                  setTypedError(null)
+                  onDraftChange?.(formatDate(date))
                   onChange(toApiDate(date))
                   setOpen(false)
                 }

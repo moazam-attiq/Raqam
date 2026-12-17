@@ -87,6 +87,23 @@ afterEach(() => {
 })
 
 describe('the transactions list', () => {
+  it('displays protected debt movements with the correct signs and no edit/delete actions', async () => {
+    fakeApi({ items: [
+      transaction({ id: 'debt1', type: 'DebtLent', amount: 300, categoryId: null, merchant: null, description: 'Lent to Ali', debtId: 'd1' }),
+      transaction({ id: 'debt2', type: 'DebtRepaymentReceived', amount: 100, categoryId: null, merchant: null, description: 'Returned by Ali', debtId: 'd1' }),
+      expense,
+    ] })
+    renderApp('/transactions')
+    const lent = within((await screen.findByText('Lent to Ali')).closest('tr')!)
+    expect(lent.getByText('− Rs 300.00')).toBeInTheDocument()
+    expect(lent.getAllByText(/Money lent/).length).toBeGreaterThan(0)
+    expect(lent.queryByRole('button', { name: /Edit|Delete/ })).not.toBeInTheDocument()
+    const repaid = within(screen.getByText('Returned by Ali').closest('tr')!)
+    expect(repaid.getByText('+ Rs 100.00')).toBeInTheDocument()
+    expect(repaid.queryByRole('button', { name: /Edit|Delete/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit Weekly shop' })).toBeInTheDocument()
+  })
+
   it('shows each transaction with its category, account and a signed amount', async () => {
     fakeApi()
     renderApp('/transactions')

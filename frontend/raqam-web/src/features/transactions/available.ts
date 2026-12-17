@@ -9,8 +9,12 @@ export function effectOn(transaction: Transaction, accountId: string): number {
   const leaves = transaction.sourceAccountId === accountId
   switch (transaction.type) {
     case 'Income':
+    case 'DebtBorrowed':
+    case 'DebtRepaymentReceived':
       return leaves ? transaction.amount : 0
     case 'Expense':
+    case 'DebtLent':
+    case 'DebtRepaymentPaid':
       return leaves ? -transaction.amount : 0
     case 'Transfer':
       return sumMoney([leaves ? -transaction.amount : 0, transaction.destinationAccountId === accountId ? transaction.amount : 0])

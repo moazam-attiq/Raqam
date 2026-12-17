@@ -1,5 +1,6 @@
 using System.Globalization;
 using Raqam.Application.Common;
+using Raqam.Application.Accounts;
 using Raqam.Application.Transactions;
 using Raqam.Domain.Accounts;
 using Raqam.Domain.Common;
@@ -17,7 +18,9 @@ public static class AccountBalance
         + movements.Income
         - movements.Expense
         + movements.TransfersIn
-        - movements.TransfersOut;
+        - movements.TransfersOut
+        + movements.DebtIn
+        - movements.DebtOut;
 }
 
 /// <summary>
@@ -37,14 +40,25 @@ public static class AccountBalance
 /// (the account's version is a concurrency token, D027) and the caller retries.
 /// </para>
 /// </summary>
-public class BalanceGuard(ITransactionRepository transactions, ICurrentUser currentUser, TimeProvider clock)
+public class BalanceGuard(ITransactionRepository transactions, IAccountRepository accounts, ICurrentUser currentUser, TimeProvider clock)
 {
     /// <exception cref="DomainException">An account would go below zero.</exception>
-    public async Task EnsureNotOverdrawnAsync(IEnumerable<BalanceChange> changes, CancellationToken cancellationToken)
+    public Task EnsureNotOverdrawnAsync(IEnumerable<BalanceChange> changes, CancellationToken cancellationToken) =>
+        EnsureNotOverdrawnAsync(currentUser.UserId, changes, cancellationToken);
+
+    /// <summary>
+    /// Trusted internal generation supplies the owner from the persisted schedule, not an HTTP
+    /// request. The account owner is still checked; normal HTTP callers use the overload above.
+    /// </summary>
+    public async Task EnsureNotOverdrawnAsync(Guid ownerId, IEnumerable<BalanceChange> changes, CancellationToken cancellationToken)
     {
+        var ownedChanges = changes.ToList();
+        if (ownedChanges.Any(change => change.Account.UserId != ownerId))
+            throw new DomainException("Account was not found.");
+
         // One net change per account: an edit that moves money between two accounts, or one
         // that only changes an amount, can list the same account more than once.
-        foreach (var group in changes.GroupBy(change => change.Account.Id))
+        foreach (var group in ownedChanges.GroupBy(change => change.Account.Id))
         {
             var account = group.First().Account;
             var change = group.Sum(item => item.Amount);
@@ -52,7 +66,7 @@ public class BalanceGuard(ITransactionRepository transactions, ICurrentUser curr
             if (change >= 0)
                 continue;
 
-            var movements = await transactions.GetMovementsAsync(currentUser.UserId, account.Id, null, cancellationToken);
+            var movements = await transactions.GetMovementsAsync(ownerId, account.Id, null, cancellationToken);
             var current = AccountBalance.Of(account, movements);
 
             if (current + change < 0)
@@ -62,6 +76,7 @@ public class BalanceGuard(ITransactionRepository transactions, ICurrentUser curr
             }
 
             account.Touch(clock.GetUtcNow().UtcDateTime);
+            accounts.MarkForConcurrency(account);
         }
     }
 }

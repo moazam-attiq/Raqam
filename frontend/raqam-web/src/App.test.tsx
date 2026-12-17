@@ -24,7 +24,11 @@ describe('App shell and routing', () => {
     ['/accounts', 'Accounts'],
     ['/categories', 'Categories'],
     ['/transactions', 'Transactions'],
+    ['/recurring-transactions', 'Recurring transactions'],
     ['/budgets', 'Budgets'],
+    ['/imports', 'Imports'],
+    ['/savings-goals', 'Savings goals'],
+    ['/debts', 'Debts'],
   ])('shows the %s page', async (path, heading) => {
     await renderAt(path)
 

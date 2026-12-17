@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
+import { recurringKeys } from '@/features/recurring-transactions/recurring-keys'
 
 export const categoryTypes = ['Expense', 'Income'] as const
 export type CategoryType = (typeof categoryTypes)[number]
@@ -76,7 +77,10 @@ export function useCategories(includeArchived: boolean) {
 /** Archiving a parent archives its subcategories too, so every list is refetched. */
 function useRefreshCategories() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: categoryKeys.all })
+  return () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: categoryKeys.all }),
+    queryClient.invalidateQueries({ queryKey: recurringKeys.all }),
+  ])
 }
 
 export function useCreateCategory() {

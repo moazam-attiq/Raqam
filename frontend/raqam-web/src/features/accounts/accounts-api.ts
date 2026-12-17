@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
+import { recurringKeys } from '@/features/recurring-transactions/recurring-keys'
 import type { Paged, Transaction } from '@/features/transactions/types'
 
 export const accountTypes = ['Cash', 'BankAccount', 'DigitalWallet', 'SavingsAccount'] as const
@@ -37,7 +38,7 @@ export interface AccountInput {
   institutionName: string | null
 }
 
-/** Balance = opening + income − expense + transfers in − transfers out (spec §6.4). */
+/** Balance = opening + income − expense + transfers in − transfers out + debt in − debt out (spec §6.4). */
 export interface AccountBalance {
   accountId: string
   currencyCode: string
@@ -46,6 +47,8 @@ export interface AccountBalance {
   expense: number
   transfersIn: number
   transfersOut: number
+  debtIn?: number
+  debtOut?: number
   balance: number
 }
 
@@ -99,7 +102,10 @@ export function useAccountHistory(id: string, page: number) {
 /** Creating, editing or archiving changes balances and lists, so all account data is refetched. */
 function useRefreshAccounts() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: accountKeys.all })
+  return () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: accountKeys.all }),
+    queryClient.invalidateQueries({ queryKey: recurringKeys.all }),
+  ])
 }
 
 export function useCreateAccount() {

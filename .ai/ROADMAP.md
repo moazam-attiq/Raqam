@@ -115,7 +115,7 @@ an empty scratch database; OpenAPI document lists every M3 endpoint. The M2
 carry-over (cross-user ownership test) is covered by `OwnershipTests`. Details in
 `PROGRESS.md`.
 
-## [~] M4 — Core frontend
+## [x] M4 — Core frontend
 
 _Status 2026-11-20: all deliverables are written and the build, lint and test run passed on the user's machine; the browser walkthrough with the real API is still open (see `TASKS.md`, "M4 carry-over"). M5 was opened in parallel at the user's request._
 
@@ -131,7 +131,11 @@ works at desktop and mobile widths; API validation errors are shown clearly.
 
 **Manual actions:** user checks the UI on real devices if desired.
 
-## [~] M5 — Budgets and dashboard analytics
+**Completed 2026-11-23 (session 8).** The user reported "yes all are fine" for the remaining browser checks (edit and delete, filter and
+search, phone width, recovery-code sign-in, the no-negative-balance, no-future-date and this-month behaviour) and for lint and build.
+The test runs are evidenced by output (251 backend, 354 frontend); the browser items by that report only.
+
+## [x] M5 — Budgets and dashboard analytics
 
 **Objective:** budgets and a dashboard whose numbers reconcile.
 
@@ -142,7 +146,15 @@ charts; period filters and monthly comparisons.
 **Verification:** budget calculations are accurate; dashboard totals reconcile
 with transactions; transfers and debt/savings activity are correctly excluded.
 
-## [ ] M6 — CSV import
+_Status 2026-11-23: backend and frontend are written and all tests pass on the user's machine (251 backend, 354 frontend); the
+user reports the budgets page and the dashboard work in the browser. Not closed until the hand check in `TASKS.md` Part 5 is
+reported. Note on scope: alerts are shown as status on the budgets page and dashboard, with no stored notification inbox (D053)._
+
+**Completed 2026-11-23 (session 8).** The user reported "yes all are fine" for the budget hand check and the dashboard-against-
+transactions comparison. Evidence: 251 backend and 354 frontend tests passing (user output); the hand check rests on that report.
+
+
+## [x] M6 — CSV import
 
 **Objective:** safe statement import with preview and idempotent confirmation.
 
@@ -157,7 +169,13 @@ transactions; retrying confirmation does not duplicate records.
 **Manual actions:** user provides a representative (non-sensitive or sanitized)
 sample bank CSV.
 
-## [ ] M7 — Recurring transactions
+_Status 2026-11-23: opened in session 8. The user has no sample yet, so a made-up file is used (D056 to D060); the first real export may
+need small mapping fixes. Parts 1 to 3 (reading the file, the import model, services and migration) are done; the API, screens and
+verification remain (`TASKS.md`)._
+
+_Status 2026-12-17 (session 10): API tests passed in session 9 (453 backend); frontend import screens and automated tests are written and passing, D061. The user subsequently confirmed the real-API sample walkthrough and asked to move on. M6 closed on 2026-12-17 (session 11), with independent full-browser accessibility/responsive checks carried forward as a follow-up; no separate audit was reported._
+
+## [x] M7 — Recurring transactions
 
 **Objective:** recurring items that generate exactly once.
 
@@ -168,9 +186,11 @@ notification integration.
 **Verification:** due transactions generate correctly; re-running the generator
 does not duplicate occurrences; paused/cancelled schedules do not generate.
 
-**Decisions needed:** scheduler mechanism; month-end rule; catch-up policy.
+**Decisions accepted (D062–D064):** API worker and hosted trigger, clamp month-end while preserving the anchor, explicit missed-date review.
 
-## [ ] M8 — Savings goals and debts
+_Status 2026-12-17 (session 16): closed after user confirmed everything works in the real-API walkthrough. The standard backend suite passed 515/515 and frontend suite 389/389; independent browser visual/accessibility checks remain a follow-up and production scheduled wake/trigger verification is deferred to M10._
+
+## [~] M8 — Savings goals and debts
 
 **Objective:** goals and lent/borrowed tracking without double counting.
 
@@ -180,6 +200,8 @@ calculations; relevant dashboard summaries.
 
 **Verification:** goal and debt balances are accurate; no double counting
 occurs; partial and full repayments work.
+
+_Status 2026-12-17 (session 18): local 392/392 domain and 185/185 API tests passed (577 total). Dedicated savings/debt screens and dashboard integration implemented; build/lint passed, full frontend regression 407/407 and final focused planning suite 15/15 (four added after full-run discovery). User browser walkthrough remains._
 
 ## [ ] M9 — Reports, exports, and notifications
 
@@ -215,10 +237,7 @@ Action Rule.
 
 ## Current milestone
 
-**M3 — Core financial domain and database** is complete (closed 2026-11-11,
-session 6). **M4 — Core frontend** is code-complete and its build, lint and tests passed on the
-user's machine; the browser walkthrough with the real API is still open, so it is not closed.
-**M5 — Budgets and dashboard analytics** (in progress, opened 2026-11-20, session 7, at the
-user's request while M4 is being tested). `TASKS.md` holds the M5 checklist and lists the M4
-items still open; the full M4 checklist is `TASKS-M4.md`. Decisions: D049–D052 (rules and 2FA
-screen added during the M4 walkthrough), D053 (budgets).
+**M8 — Savings goals and debts** (in progress; opened 2026-12-17, session 16).
+M0–M7 are complete (M7 accepted by user after 515 backend and 389 frontend tests).
+`TASKS.md` is the active checklist; M7 archived in `TASKS-M7.md`.
+Decisions D068–D070. User verified backend tests; dedicated frontend/dashboard implemented. Frontend regression passed; user real-API walkthrough next, then M9. Independent visual/contrast audit and hosted trigger are carried forward.

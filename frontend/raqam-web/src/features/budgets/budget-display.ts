@@ -1,6 +1,10 @@
 import { formatPkr } from '@/lib/money'
 import type { Budget, BudgetStatus } from './budgets-api'
 
+/** Badge tone and bar colour per status; shared by the budgets page and the dashboard. */
+export const statusTone = { OnTrack: 'income', NearLimit: 'warning', LimitReached: 'expense' } as const
+export const barFill: Record<BudgetStatus, string> = { OnTrack: 'bg-brand', NearLimit: 'bg-warn', LimitReached: 'bg-expense' }
+
 export const statusLabels: Record<BudgetStatus, string> = {
   OnTrack: 'On track',
   NearLimit: 'Near limit',

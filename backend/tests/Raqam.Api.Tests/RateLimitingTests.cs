@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Raqam.Api.Tests;
 
-public class RateLimitingTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class RateLimitingTests(TestHostFactory factory) : IClassFixture<TestHostFactory>
 {
     [Fact]
     public async Task Login_SixthAttemptWithinAMinute_ReturnsTooManyRequests()

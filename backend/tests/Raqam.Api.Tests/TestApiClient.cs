@@ -4,10 +4,12 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Raqam.Api.Contracts.Auth;
+using Raqam.Api.Services.Recurring;
 using Raqam.Application.Accounts;
 using Raqam.Application.Categories;
 using Raqam.Application.Ledger;
@@ -110,6 +112,26 @@ public sealed class TestApiClient : IAsyncDisposable
 
     public Task<T> GetAsync<T>(string url) => SendAsync<T>(HttpMethod.Get, url, null, HttpStatusCode.OK);
 
+    /// <summary>Uploads a statement as the multipart form the imports endpoint reads.</summary>
+    public async Task<HttpResponseMessage> UploadStatementAsync(
+        Guid accountId, byte[] content, string fileName = "statement.csv", bool sendCsrfToken = true)
+    {
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent(accountId.ToString()), "accountId" },
+            { new ByteArrayContent(content), "file", fileName },
+        };
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/imports") { Content = form };
+
+        if (sendCsrfToken)
+        {
+            request.Headers.Add("X-CSRF-TOKEN", _csrfToken);
+        }
+
+        return await _http.SendAsync(request);
+    }
+
     // ---- Typed helpers (all expect success) ------------------------------------------
 
     public Task<AccountResponse> CreateAccountAsync(
@@ -185,7 +207,7 @@ public static class TestDatabase
     /// <summary>
     /// Deletes a user's financial rows, then the user. The foreign keys are all Restrict
     /// (financial history is never cascade-deleted), so the order matters: transactions,
-    /// then subcategories, then categories and accounts.
+    /// then debt and savings history, recurring schedules, imports, budgets, categories and accounts.
     /// </summary>
     public static async Task DeleteUserAsync(WebApplicationFactory<Program> factory, Guid userId)
     {
@@ -193,6 +215,15 @@ public static class TestDatabase
         var db = scope.ServiceProvider.GetRequiredService<RaqamDbContext>();
 
         await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "Transactions" WHERE "UserId" = {userId}""");
+        await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "DebtRepayments" WHERE "UserId" = {userId}""");
+        await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "Debts" WHERE "UserId" = {userId}""");
+        await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "SavingsContributions" WHERE "UserId" = {userId} AND "ReversesContributionId" IS NOT NULL""");
+        await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "SavingsContributions" WHERE "UserId" = {userId}""");
+        await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "SavingsGoals" WHERE "UserId" = {userId}""");
+        await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "RecurringTransactions" WHERE "UserId" = {userId}""");
+        await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "ImportRows" WHERE "UserId" = {userId}""");
+        await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "ImportBatches" WHERE "UserId" = {userId}""");
+        await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "AccountImportMappings" WHERE "UserId" = {userId}""");
         await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "Budgets" WHERE "UserId" = {userId}""");
         await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "Categories" WHERE "UserId" = {userId} AND "ParentCategoryId" IS NOT NULL""");
         await db.Database.ExecuteSqlInterpolatedAsync($"""DELETE FROM "Categories" WHERE "UserId" = {userId}""");
@@ -250,13 +281,24 @@ public static class TestDatabase
     }
 }
 
-/// <summary>
-/// The application, with the login rate limit (D019, 5 per minute) raised so tests that sign
-/// in a fresh user each can run. <c>RateLimitingTests</c> deliberately keeps the default
-/// factory so the real limit stays covered.
-/// </summary>
-public sealed class ApiFactory : WebApplicationFactory<Program>
+/// <summary>Integration hosts deliberately never run the global due-transaction sweep.</summary>
+public class TestHostFactory : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder) =>
+        builder.ConfigureTestServices(services =>
+            services.PostConfigure<RecurringWorkerOptions>(options => options.Enabled = false));
+}
+
+/// <summary>
+/// The application, with the login rate limit (D019, 5 per minute) raised so tests that sign
+/// in a fresh user each can run. <c>RateLimitingTests</c> deliberately uses the base
+/// factory so the real limit stays covered.
+/// </summary>
+public sealed class ApiFactory : TestHostFactory
+{
+    protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
         builder.UseSetting("RateLimiting:LoginPermitLimit", "100000");
+    }
 }

@@ -20,7 +20,7 @@ public sealed record MonthlyQuery(int Months = MonthlyQuery.DefaultMonths, DateO
     public const int MaxMonths = 24;
 }
 
-/// <summary>Income and expense for a date range. Transfers are never counted (business rule 3).</summary>
+/// <summary>Income and expense for a date range. Transfers and debt movements are never counted (business rule 3, D069).</summary>
 public sealed record PeriodTotalsResponse(
     DateOnly From, DateOnly To, decimal Income, decimal Expense, decimal Net, int TransactionCount);
 

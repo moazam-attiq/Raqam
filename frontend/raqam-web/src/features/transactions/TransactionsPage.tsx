@@ -27,16 +27,16 @@ import { TransactionFilterBar } from './TransactionFilterBar'
 import { TransactionFormDialog } from './TransactionFormDialog'
 import { useDeleteTransaction, useTransactions } from './transactions-api'
 import type { TransactionFilters } from './transactions-api'
-import type { Transaction } from './types'
+import { isOrdinaryTransaction, type OrdinaryTransaction, type Transaction } from './types'
 
-type FormState = { transaction?: Transaction } | null
+type FormState = { transaction?: OrdinaryTransaction } | null
 
 export function TransactionsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = parseFilters(searchParams)
   const rangeError = dateRangeError(filters)
   const [form, setForm] = useState<FormState>(null)
-  const [deleting, setDeleting] = useState<Transaction | null>(null)
+  const [deleting, setDeleting] = useState<OrdinaryTransaction | null>(null)
   const { notify } = useToast()
 
   const accounts = useAccounts(true)
@@ -187,6 +187,7 @@ export function TransactionsPage() {
                       <Td>
                         {transaction.description || <span className="text-muted">No description</span>}
                         {transaction.merchant && <p className="text-xs text-muted">{transaction.merchant}</p>}
+                        {transaction.recurringTransactionId && <div className="mt-1"><Badge>Recurring</Badge></div>}
                         {/* Below lg the Date, Category and Account columns are hidden, so they move under the details. */}
                         <p className="mt-0.5 text-xs text-muted lg:hidden">
                           {formatDate(transaction.transactionDate)} · {category} · {account}
@@ -200,7 +201,7 @@ export function TransactionsPage() {
                         <TransactionAmount transaction={transaction} />
                       </Td>
                       <Td className="w-20 sm:w-24">
-                        <span className="flex justify-end gap-0.5 sm:gap-1">
+                        {isOrdinaryTransaction(transaction) ? <span className="flex justify-end gap-0.5 sm:gap-1">
                           <IconButton label={`Edit ${labelFor(transaction)}`} icon={<Pencil />} onClick={() => setForm({ transaction })} />
                           <IconButton
                             label={`Delete ${labelFor(transaction)}`}
@@ -208,7 +209,7 @@ export function TransactionsPage() {
                             tone="danger"
                             onClick={() => setDeleting(transaction)}
                           />
-                        </span>
+                        </span> : transaction.debtId ? <Link to={`/debts/${transaction.debtId}`} className="text-xs font-medium text-brand hover:underline">View debt</Link> : <span className="text-xs text-muted">Debt</span>}
                       </Td>
                     </tr>
                   )

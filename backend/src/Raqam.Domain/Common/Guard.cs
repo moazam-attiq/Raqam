@@ -37,4 +37,21 @@ internal static class Guard
 
         return trimmed;
     }
+
+    /// <summary>A posted date follows D051's server tolerance for clients ahead of UTC.</summary>
+    public static DateOnly PostedDate(DateOnly date, DateTime utcNow, string fieldName)
+    {
+        if (date == default)
+            throw new DomainException($"{fieldName} is required.");
+        if (date.DayNumber > DateOnly.FromDateTime(utcNow).DayNumber + 1)
+            throw new DomainException($"{fieldName} cannot be in the future.");
+        return date;
+    }
+
+    public static DateOnly? OptionalDate(DateOnly? date, string fieldName)
+    {
+        if (date.HasValue && date.Value == default)
+            throw new DomainException($"{fieldName} is not valid.");
+        return date;
+    }
 }

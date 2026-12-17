@@ -16,16 +16,13 @@ import { cn } from '@/lib/cn'
 import { formatPkr } from '@/lib/money'
 import { useCategories } from '@/features/categories/categories-api'
 import { categoryOptions } from '@/features/categories/category-options'
-import { alertText, percentText, remainingText, statusLabels } from './budget-display'
+import { alertText, barFill, percentText, remainingText, statusLabels, statusTone } from './budget-display'
 import { canShift, currentMonth, formatMonthParam, isSameMonth, monthLabel, parseMonth, shiftMonth } from './budget-month'
 import type { Month } from './budget-month'
 import { BudgetFormDialog } from './BudgetFormDialog'
 import type { BudgetFormProps } from './BudgetFormDialog'
 import { useBudgets, useDeleteBudget } from './budgets-api'
-import type { Budget, BudgetStatus } from './budgets-api'
-
-const statusTone = { OnTrack: 'income', NearLimit: 'warning', LimitReached: 'expense' } as const
-const barFill: Record<BudgetStatus, string> = { OnTrack: 'bg-brand', NearLimit: 'bg-warn', LimitReached: 'bg-expense' }
+import type { Budget } from './budgets-api'
 
 export function BudgetsPage() {
   const [params, setParams] = useSearchParams()

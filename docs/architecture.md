@@ -97,6 +97,154 @@ Tests live beside `src/`: `Raqam.Domain.Tests` (no database) and
   multi-record change is archiving a parent category together with its
   children, which is one `SaveChangesAsync` and so one database transaction.
 
+## Budgets and dashboard (M5)
+
+- **Budgets (D053):** one per user, month and category (`NULLS NOT DISTINCT`; a null category is the overall budget). Spent is
+  computed from the ledger, never stored: expenses only, a subcategory counts toward its parent, transfers never count. Progress
+  has three states: on track, near limit at 80% and limit reached at 100%; the percentage is truncated to 2 decimals so 80 really
+  means 80%. There is no stored notification inbox: alerts are the status, shown on the budgets page and the dashboard.
+  Endpoints: `GET /api/v1/budgets?year=&month=`, `POST`, `GET /{id}`, `PUT /{id}` (amount only, with the version), `DELETE /{id}`.
+- **Dashboard (D054):** nothing is stored. `GET /api/v1/dashboard/summary?from=&to=` returns the period's income, expense, net and
+  count, the same for the period of equal length just before it, and expense by top-level category (largest first).
+  `GET /api/v1/dashboard/monthly?months=N&to=` returns one row per calendar month, zero-filled. Both reuse the transaction totals
+  queries, so they match the transactions list for the same dates (a test compares them). The percentage change is left to the client.
+
+## CSV imports (M6)
+
+- **Staging (D056):** owner-scoped `ImportBatches`, `ImportRows` and
+  `AccountImportMappings`. Upload stores raw cells and a file hash, not
+  transactions or the original file itself. The batch progresses from Uploaded
+  to Previewed to Confirmed, or can be Cancelled before confirmation.
+- **Parsing (D057):** the domain CSV reader enforces UTF-8, 2 MB, 5,000 data
+  rows, 50 columns and 2,000 characters per cell. The selected mapping supplies
+  the header, exact date format, columns and signed or debit/credit amounts.
+  Invalid dates and amounts are explained at row level.
+- **Review (D058–D059):** mappings are saved by column name per account only
+  on confirmation; possible duplicates against the ledger or earlier file
+  rows are excluded by default. Category and inclusion choices are persisted
+  in staging; remapping resets those choices.
+- **Confirmation (D060):** approved rows pass the same domain rules as manual
+  transactions. The final batch balance is checked once. All transactions,
+  row links, mapping and batch status are saved together; a repeated confirm
+  returns the original result. Cancelling deletes staged rows, not the summary.
+- **Endpoints** under `/api/v1/imports`: `GET options`, `GET` (latest 100
+  summaries), `POST` (multipart accountId and file), `GET {id}`, `GET {id}/rows`
+  (status, needsCategory and pagination), `PUT {id}/mapping`,
+  `PATCH {id}/rows`, `POST {id}/confirm`, `POST {id}/cancel`.
+- **Frontend (D061):** `/imports` displays upload and history and
+  `/imports/:id` resumes the durable batch. Column mapping previews the API's
+  sample; review uses server counts, pagination and row updates, with bulk
+  operations limited to selected rows on the current 50-row page. The shared
+  API client supports FormData (browser supplies the boundary) and PATCH with
+  the existing CSRF flow. Confirm invalidates transaction, account, budget and
+  dashboard queries. No new dependencies.
+
+## Recurring transactions (M7)
+
+D062–D067: a recurring template is separate from the ledger and uses date-only
+daily, weekly or monthly occurrences, with the original start date's day as the
+monthly anchor (clamp to month-end in shorter months). The next unresolved date
+and monotonic resolved watermark distinguish generated and explicitly skipped
+occurrences. Today in Pakistan time is eligible for automatic generation; missed
+dates require oldest-first owner review, and future dates are not posted.
+Pausing preserves pending dates; cancellation leaves history unchanged.
+
+- **Persistence:** `RecurringTransactions` has owner/account/category constraints,
+  positive amounts, status/date constraints and xmin. Generated ledger entries
+  carry an owner-scoped schedule FK and an immutable occurrence date, with a
+  unique partial index (owner, schedule, occurrence date). The schedule advances
+  only in the same save as the generated transaction. Deleting the transaction
+  cannot rewind the already-resolved occurrence. The user’s 515/515 passing backend tests exercised the recurring schema,
+  persistence and scheduler tests.
+- **Generation:** uses the same transaction-domain and BalanceGuard rules as
+  ordinary entries. The authenticated owner's review commands take the exact
+  occurrence date and version; repeats return AlreadyResolved. The
+  background worker uses a separate internal entry point with persisted owner
+  candidates and only eligible active, due-today schedules.
+- **API:** authenticated, CSRF-protected `/api/v1/recurring-transactions` list,
+  create, detail, edit, pause/resume/cancel and generate/skip. List/detail reports
+  due today or missed based on PKT plus a nullable live `blockedReason` on list
+  and detail for due or missed active items. No public automatic-generation endpoint.
+- **Worker:** opt-in `RecurringWorker` hosted service runs immediately, then
+  waits 60 seconds after a completed sweep by default. It reads candidates in a
+  query scope and uses a fresh scope/unit of work per occurrence, retrying a
+  failed scan on the next interval and isolating per-item failures. No automatic
+  backfill. Development launch profiles enable it; test hosts force it off;
+  deployed hosts opt in only after migration.
+- **Deployment:** an external permitted scheduled wake/check of the existing
+  `GET /health` endpoint is planned. Health remains read-only; host compatibility
+  and actual production execution require verification at deployment.
+- **Frontend:** `features/recurring-transactions/` owns its list query, exact-date
+  versioned commands, form, status and dashboard card. The authenticated shell
+  polls every 30 seconds (visible tab) and refetches when focused. Changes in the
+  last generated date invalidate actual ledger/summary/balance/budget queries;
+  account/category/ledger/import mutations refresh eligibility. Upcoming and
+  review reminders are separate from ledger amounts. Generated transactions are
+  marked with a Recurring badge. Full notification inbox remains M9.
+- **Verified:** user confirmed real-API browser walkthrough after 515 backend
+  and 389 frontend passing tests. Independent visual/accessibility checks remain
+  a follow-up; production wake/trigger reliability verification at M10.
+
+## Savings goals and debts (M8)
+
+D068–D070: a savings goal is a virtual allocation, not a withdrawal or an
+expense. Goal progress derives from append-only positive contribution and
+reversal events; a reversal refers to its original and may occur once. Meeting
+or exceeding the target completes the goal; reversal/target edit can reopen
+it. Archive retains read-only history. Transfers to a real savings account are
+normal ledger transfers, never generated by a virtual contribution.
+
+A debt is a receivable (lent) or liability (borrowed). The principal and every
+repayment return a separate linked positive-amount single-account ledger
+transaction from the domain factories: DebtLent and DebtRepaymentPaid subtract,
+DebtBorrowed and DebtRepaymentReceived add. Repayments cannot exceed outstanding
+and do not count as income/expense; outstanding derives from original minus
+repayment history. Posted money terms and repayments are immutable; person,
+optional due date and notes may be edited. Debt movements cannot be minted
+through ordinary transaction commands or attached to imports/recurring sources.
+History mutations increment the root revision to ensure subsequent EF/xmin
+conflict detection, including on identical timestamps.
+
+**Application and persistence:** owner-scoped savings and debt repositories
+load complete history, with root xmin concurrency, scoped request uniqueness,
+and unique debt principal/repayment ledger references. Savings operations
+never use the ledger; debt actions save linked records together in a single
+unit of work and use BalanceGuard for outgoing money. Both debt movement
+directions mark the account version even on an identical timestamp; debt
+cash changes cannot race past account archival. Equal history replays return
+the same event with current aggregate state and `AlreadyRecorded`; different
+payload reuse conflicts. An immutable digest of normalized original metadata
+protects debt-create retry after edits. Balance adds debt in and subtracts debt
+out; ordinary reports, budgets and CSV matching exclude all debt movements.
+The existing list/detail transaction API exposes debt source IDs, while ordinary
+mutation is blocked. Authenticated, CSRF-protected `/api/v1/savings-goals`
+(list, detail, create, edit, archive, contributions, reversal) and
+`/api/v1/debts` (list, detail, create, metadata edit, repayments) expose the
+domain operations.
+
+Migration `20261217131215_AddSavingsGoalsAndDebts` adds the four history/root
+tables, owner-scoped FKs and uniqueness indexes, debt source fields and type
+constraints. Downgrade refuses to discard existing debt/goal data. Migration
+matches current EF model and offline change-tracking checks pass. The user
+reported 392/392 domain tests and 185/185 API/real-database tests passed.
+
+**Frontend:** `features/savings-goals/` and `features/debts/` own their API
+contracts/query keys and list/detail routes. Goal progress, archived history and
+debt outstanding/due/settled status come from the API. Savings history forms
+and debt creation/repayment use a stable request identity and a frozen
+normalized payload for retries of unconfirmed writes. A versioned conflict
+requires closing the form and reviewing the latest record. Non-idempotent
+goal creation is not retried on an ambiguous failure; review the records
+before starting a new one. Only in-memory form state is retained (no private
+financial drafts are stored locally). Shared cache invalidation leaves the
+ledger alone after savings writes and refreshes balances, transaction lists,
+dashboard, budget and recurring queries after cash-moving debt writes.
+The dashboard summarizes virtual goal progress and outstanding lent and
+borrowed balances separately, with due/overdue attention links. Existing
+transaction/account history identifies and signs debt movements and can
+navigate to the source debt from the transaction list. Real-API browser
+acceptance remains pending.
+
 ## Frontend (M4)
 
 `frontend/raqam-web` is a single-page app: React 19, TypeScript, Vite, Tailwind CSS 4, Radix UI
@@ -108,7 +256,7 @@ src/
   components/ui/       Button, Input, FormField, Dialog, ConfirmDialog, DateField, Table, ...
   components/layout/   AppShell (sidebar, navbar), PageHeader, NotFound
   components/theme/    light / dark / system, persisted, applied before first paint
-  features/<area>/     accounts, categories, transactions, dashboard, auth, security:
+  features/<area>/     accounts, categories, transactions, dashboard, budgets, imports, auth, security:
                        each has its pages, dialogs, <area>-api.ts (TanStack Query hooks) and tests
   lib/                 api client, money, dates, query client
   test/                fetch mock and render helper used by every feature test
@@ -129,8 +277,12 @@ src/
   above it, and the date picker stops at today; the server refuses the same things (D049, D051).
 - **Sign-in and 2FA:** cookie session; the sign-in page handles the code and recovery-code steps,
   and `/security` turns two-step verification on and off (D043, D052).
-- **Quality:** each page has loading, empty and error states; checked with axe-core in light and
-  dark and at 390, 768, 1024 and 1440 px (D048); dialogs return focus to what opened them.
+- **Dashboard and budgets (M5, D053 to D055):** the dashboard shows a period filter (this month, last month, this year, custom;
+  in the address), income, expense and net against the previous period, spending by category, income against expenses for the last
+  6 months, and this month's budgets with alerts. Charts are plain HTML/CSS (no chart library); income and expense use blue and
+  orange, chosen to stay apart for colour-blind readers, and every chart has a legend, tooltips and a table view. `/budgets` sets
+  and tracks the monthly limits.
+- **Quality:** pages have loading, empty and error states. M4–M5 were checked with axe-core and responsive widths (D048); the M6 browser accessibility and responsive checks remain open. Dialogs return focus to what opened them.
 - **Tests:** Vitest and Testing Library with `fetch` replaced per test (D039). Run `npm test`.
 
 ## Why this split

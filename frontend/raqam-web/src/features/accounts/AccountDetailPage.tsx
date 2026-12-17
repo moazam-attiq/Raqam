@@ -16,7 +16,8 @@ import { errorMessage, isApiError } from '@/lib/api/errors'
 import { cn } from '@/lib/cn'
 import { formatDate } from '@/lib/dates'
 import { formatPkr } from '@/lib/money'
-import type { Transaction } from '@/features/transactions/types'
+import { isIncoming, isOutgoing, ledgerTypeLabels, type Transaction } from '@/features/transactions/types'
+import { effectOn } from '@/features/transactions/available'
 import { AccountFormDialog } from './AccountFormDialog'
 import {
   accountTypeLabels,
@@ -168,6 +169,8 @@ function BalanceBreakdown({ balance }: { balance: AccountBalance }) {
     ['Transfers in', balance.transfersIn],
     ['Transfers out', -balance.transfersOut],
   ]
+  if (balance.debtIn) rows.push(['Debt in', balance.debtIn])
+  if (balance.debtOut) rows.push(['Debt out', -balance.debtOut])
   return (
     <dl className="mt-5 grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
       {rows.map(([label, value]) => (
@@ -185,18 +188,11 @@ const typeLabel = (transaction: Transaction, accountId: string) =>
     ? transaction.sourceAccountId === accountId
       ? 'Transfer out'
       : 'Transfer in'
-    : transaction.type
+    : ledgerTypeLabels[transaction.type]
 
 function TypeBadge({ transaction, accountId }: { transaction: Transaction; accountId: string }) {
-  const tone = transaction.type === 'Income' ? 'income' : transaction.type === 'Expense' ? 'expense' : 'transfer'
+  const tone = isIncoming(transaction.type) ? 'income' : isOutgoing(transaction.type) ? 'expense' : 'transfer'
   return <Badge tone={tone}>{typeLabel(transaction, accountId)}</Badge>
-}
-
-/** The signed effect of a transaction on this account's balance. */
-function effectOn(transaction: Transaction, accountId: string): number {
-  if (transaction.type === 'Income') return transaction.amount
-  if (transaction.type === 'Expense') return -transaction.amount
-  return transaction.sourceAccountId === accountId ? -transaction.amount : transaction.amount
 }
 
 function HistoryCard({ id }: { id: string }) {

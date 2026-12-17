@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Raqam.Api.Tests;
 
-public class HealthEndpointTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class HealthEndpointTests(TestHostFactory factory) : IClassFixture<TestHostFactory>
 {
     [Fact]
     public async Task Health_ReturnsOk_WhenDatabaseIsReachable()

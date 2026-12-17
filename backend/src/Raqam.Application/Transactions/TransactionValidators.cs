@@ -8,7 +8,8 @@ public class CreateTransactionRequestValidator : AbstractValidator<CreateTransac
 {
     public CreateTransactionRequestValidator()
     {
-        RuleFor(x => x.Type).NotNull().IsInEnum();
+        RuleFor(x => x.Type).NotNull().Must(type => type is TransactionType.Income or TransactionType.Expense or TransactionType.Transfer)
+            .WithMessage("Choose income, expense or transfer.");
         RuleFor(x => x.Amount).PositiveAmount();
         RuleFor(x => x.TransactionDate).NotEqual(default(DateOnly)).WithMessage("'Transaction Date' is required.");
         RuleFor(x => x.SourceAccountId).NotEmpty();
@@ -23,7 +24,8 @@ public class UpdateTransactionRequestValidator : AbstractValidator<UpdateTransac
 {
     public UpdateTransactionRequestValidator()
     {
-        RuleFor(x => x.Type).NotNull().IsInEnum();
+        RuleFor(x => x.Type).NotNull().Must(type => type is TransactionType.Income or TransactionType.Expense or TransactionType.Transfer)
+            .WithMessage("Choose income, expense or transfer.");
         RuleFor(x => x.Amount).PositiveAmount();
         RuleFor(x => x.TransactionDate).NotEqual(default(DateOnly)).WithMessage("'Transaction Date' is required.");
         RuleFor(x => x.SourceAccountId).NotEmpty();

@@ -5,7 +5,7 @@ import type { FieldErrors } from './errors'
 // the full API URL.
 const baseUrl = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api/v1').replace(/\/+$/, '')
 
-type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 type QueryValue = string | number | boolean | null | undefined
 
 export interface RequestOptions {
@@ -96,7 +96,8 @@ async function doFetch(input: string, init: RequestInit): Promise<Response> {
 async function execute(method: Method, path: string, options: RequestOptions, isRetry: boolean): Promise<Response> {
   const needsCsrf = method !== 'GET' && options.csrf !== false
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (options.body !== undefined) {
+  const multipart = options.body instanceof FormData
+  if (options.body !== undefined && !multipart) {
     headers['Content-Type'] = 'application/json'
   }
   if (needsCsrf) {
@@ -106,7 +107,7 @@ async function execute(method: Method, path: string, options: RequestOptions, is
   const response = await doFetch(buildUrl(path, options.query), {
     method,
     headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body: multipart ? (options.body as FormData) : options.body === undefined ? undefined : JSON.stringify(options.body),
     credentials: 'include',
     signal: options.signal,
   })
@@ -136,6 +137,7 @@ export const api = {
   post: <T>(path: string, body?: unknown, options?: Omit<RequestOptions, 'body'>) =>
     apiRequest<T>('POST', path, { ...options, body }),
   put: <T>(path: string, body?: unknown) => apiRequest<T>('PUT', path, { body }),
+  patch: <T>(path: string, body?: unknown) => apiRequest<T>('PATCH', path, { body }),
   delete: <T = void>(path: string) => apiRequest<T>('DELETE', path),
 }
 

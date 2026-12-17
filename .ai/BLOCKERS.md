@@ -20,6 +20,16 @@ anything non-trivial.
 - **Workaround:** the AI writes code and exact commands; the user builds and
   tests locally. Frontend work can still be built and linted by the AI.
 - **Resolved when:** a session has a working shell on the Mac or NuGet access.
+- **2026-12-17 update:** a shell on the Mac is now available in this session;
+  npm build, lint and tests run locally against the existing dependencies.
+  NuGet restore and PostgreSQL access were not checked. Listening on
+  127.0.0.1 is denied by the sandbox and the isolated Chrome debugging pipe
+  did not respond, so independent full-browser layout/contrast checks remain a follow-up. The user subsequently confirmed the real-API sample walkthrough and requested moving on (2026-12-17).
+- **Session 12:** domain and domain-test projects compile with cached dependencies
+  (`dotnet test --no-restore --disable-build-servers -p:UseSharedCompilation=false`).
+  VSTest aborts on loopback bind (SocketException 13, permission denied); a
+  temporary in-process harness invoked all 40 newly added recurrence cases and
+  passed. The user ran the standard domain suite in session 13: 345 passed, zero failed/skipped. The user subsequently confirmed the full backend suite passed 509/509 in session 14, exercising the recurring schema. The user then confirmed the standard updated full backend suite in session 15: 515 passed, zero failed/skipped; scheduler and blocked-state tests verified.
 
 ## Upcoming manual actions (not blocking yet)
 
@@ -29,7 +39,8 @@ anything non-trivial.
 | M2 | Decide auth transport (cookie vs JWT) and public registration | User, with AI analysis |
 | M2 | Enroll an authenticator app; confirm TOTP and recovery codes work | User |
 | M6 | Provide a representative, sanitized sample bank CSV | User |
-| M7 | Decide scheduler mechanism, month-end rule, catch-up policy | User, with AI analysis |
+| M8 | User completed standard domain/API tests; real-API M8 frontend walkthrough required before close-out | User |
+| M10 | Configure and verify reliable production scheduled trigger | User, with AI analysis |
 | M9 | Review QuestPDF licensing terms | User |
 | M10 | Create Neon, Render, and Vercel projects; set secrets, CORS origins, env vars | User |
 | M10 | Configure backups and perform the restore test | User |

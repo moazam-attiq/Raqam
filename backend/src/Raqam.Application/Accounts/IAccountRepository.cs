@@ -20,4 +20,7 @@ public interface IAccountRepository
 
     /// <summary>Makes the next save fail with a conflict if the row changed since the client read it (D027).</summary>
     void ExpectVersion(Account account, uint version);
+
+    /// <summary>Ensure a tracked account is written (and xmin checked), even if the timestamp has not changed.</summary>
+    void MarkForConcurrency(Account account);
 }

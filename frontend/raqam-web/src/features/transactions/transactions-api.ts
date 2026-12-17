@@ -1,10 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
+import { recurringKeys } from '@/features/recurring-transactions/recurring-keys'
 import { accountKeys } from '@/features/accounts/accounts-api'
 import { budgetKeys } from '@/features/budgets/budgets-api'
-import type { Paged, Transaction, TransactionType } from './types'
+import { dashboardKeys } from '@/features/dashboard/dashboard-api'
+import type { LedgerTransactionType, Paged, Transaction, TransactionType } from './types'
 
 export const transactionTypes = ['Expense', 'Income', 'Transfer'] as const
+export const ledgerTransactionTypes = [...transactionTypes, 'DebtLent', 'DebtBorrowed', 'DebtRepaymentReceived', 'DebtRepaymentPaid'] as const
 
 export const transactionSorts = ['DateDesc', 'DateAsc', 'AmountDesc', 'AmountAsc'] as const
 export type TransactionSort = (typeof transactionSorts)[number]
@@ -25,7 +28,7 @@ export const PAGE_SIZE = 20
 export interface TransactionFilters {
   from: string
   to: string
-  type: TransactionType | ''
+  type: LedgerTransactionType | ''
   accountId: string
   categoryId: string
   search: string
@@ -79,7 +82,7 @@ export function useTransactions(filters: TransactionFilters, { enabled = true, p
   })
 }
 
-/** Balances and budget progress come from the ledger, so any change here also refreshes account balances, histories and budgets. */
+/** Balances and budget progress come from the ledger, so any change here also refreshes account balances, histories, budgets and the dashboard figures. */
 function useRefreshLedger() {
   const queryClient = useQueryClient()
   return async () => {
@@ -87,6 +90,8 @@ function useRefreshLedger() {
       queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
       queryClient.invalidateQueries({ queryKey: accountKeys.all }),
       queryClient.invalidateQueries({ queryKey: budgetKeys.all }),
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
+      queryClient.invalidateQueries({ queryKey: recurringKeys.all }),
     ])
   }
 }

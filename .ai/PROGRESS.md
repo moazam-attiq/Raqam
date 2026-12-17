@@ -3,6 +3,334 @@
 Reverse chronological. Record what actually happened; never rewrite earlier
 entries.
 
+## 2026-12-17 — Session 18: M8 backend verified and frontend implemented
+
+User pasted standard local runs: 392/392 Domain and 185/185 API tests passed
+(577 backend cases). The API tests exercise the M8 schema. Implemented
+savings goals list/detail/create/edit/archive, date and amount inputs,
+contribution/reversal history and progress; debt list/detail/create/metadata
+edit, status/direction filters, due/overdue attention and repayment history,
+partial/full repayment with outstanding limit. Added app navigation, route
+links from ledger entries, dashboard cards for goal progress and separate
+owed-to-you/you-owe totals. Virtual allocations never write account balances.
+Protected financial forms preview cash direction, reuse frozen request
+payload/UUID on uncertain response, and require review after version
+conflicts. Cache invalidation covers affected balance/ledger/report queries
+after debt writes but is savings-only after goal changes. Request identity
+is scoped to the open form, not persisted across a reload (D071).
+
+Verification: frontend production build and lint passed, existing Vite
+large-bundle size warning remains. Full regression 407/407 (28 files) passed;
+four more M8 cases were added after discovery and the final focused run
+passed 15/15 (2 files), giving 411 distinct cases verified across those
+runs. Full final 411 suite and real-API browser walkthrough are user-side
+follow-up. No new backend migration needed. M8 is [~] pending user acceptance;
+then M9 reports, exports and notifications.
+
+## 2026-12-17 — Session 17: M8 application, persistence, API and ledger compatibility
+
+User confirmed all 391 standard domain tests passed. Implemented owner-scoped
+savings CRUD/archive/history and debt create/read/metadata edit/repayment
+services and routes; virtual savings never touch the ledger. Debt principal
+and repayments save atomically with protected ledger entries. Exact history
+retries return existing entries; immutable creation metadata fingerprint
+allows equal debt-create retries after edits. Account xmin and aggregate
+revisions protect concurrent writes. Balance debt in/out totals and all
+report/import exclusions updated. Additive migration
+`20261217131215_AddSavingsGoalsAndDebts` generated offline; no live DB changes.
+Downgrade refuses to discard existing financial history. Test cleanup order
+updated for new foreign keys and real API/database regressions added
+(including ownership, CSRF/auth, budget/monthly exclusion, concurrency and
+unique ledger links). Existing frontend history shows debt types/signs,
+filters and balance breakdown, disallowing independent mutations.
+
+Verification: both backend test projects compile with zero warnings/errors;
+392/392 domain cases and two EF model/tracking checks pass in direct
+in-process invocation, not VSTest. Frontend production build and lint pass
+(the existing large-chunk warning remains), 394/394 tests pass. The actual
+PostgreSQL migration, full standard backend suite and browser walkthrough
+remain user-side. Next from `backend`: `dotnet ef database update --project src/Raqam.Infrastructure --startup-project src/Raqam.Api`, then
+`dotnet test tests/Raqam.Domain.Tests` and `dotnet test tests/Raqam.Api.Tests`.
+Dedicated M8 savings/debt screens and dashboard follow a green database suite.
+
+## 2026-12-17 — Session 16: M7 accepted, M8 domain
+
+User confirmed M7 real-API walkthrough ("yeah everything works move on to M8").
+M7 closed against previous 515 backend and 389 frontend passing tests plus
+user acceptance. Archived checklist to TASKS-M7.md. The independent browser
+axe/colour-contrast/responsive audit remains a follow-up; M10 production
+scheduler trigger not configured. Opened M8 based on spec §§3.9–3.10/6.4,
+recorded implementation choices D068–D070.
+
+Built virtual SavingsGoal/SavingsContribution aggregate: target/metadata,
+immutable positive append-only allocation/reversal events with one full
+reversal, derived completion/remaining balance, archive retains read-only
+history, request guard, no account movement. Built Debt/DebtRepayment aggregate:
+lent/borrowed, immutable principal facts, mutable descriptive metadata,
+partial/full/overpayment validation, derived outstanding/due/overdue/settled.
+Both principal and repayment return matching protected Transaction entries
+(DebtLent, DebtBorrowed, DebtRepaymentReceived, DebtRepaymentPaid) with debt and
+optional repayment IDs, signed effect, no ordinary category, and no ordinary
+transaction creation/edit or import/recurrence attachment. History mutations
+increment aggregate revision for future xmin guards. No API/persistence
+integration yet. Explicitly ignored debt-source columns in EF mapping until
+Part 2 can add debt FKs, correct SQL aggregation, type constraint/column width
+and migration together; existing DB mapping remains compatible. Do not enable
+debt postings until all ledger consumers, generic delete guard and idempotency
+are integrated.
+
+Added **43 new domain test cases**. Domain-test and API-test projects built
+with **0 warnings/errors** using cached dependencies. Standard filtered
+VSTest again aborted at loopback bind (SocketException 13). Temporary
+reflection harness invoked the test methods, inline and member data directly:
+all 43 new cases and all **391 domain cases passed**, zero failures. The
+initial harness needed correction for old null/byte theory data; final run
+passed. This is not an official test-runner or real-DB run. No migration,
+dependency, commit or deployment.
+
+**Next:** user runs `dotnet test tests/Raqam.Domain.Tests` from backend
+(expected 391). Then Part 2 application/persistence: atomic debt-linked
+ledger posting, balance/reporting/CSV exclusion, request identity, versioning,
+constraints, migration and API. M8 remains [~].
+
+## 2026-12-17 — Session 15: M7 backend verified; recurring frontend/dashboard
+
+The user supplied the full standard backend run: **515 passed, 0 failed/skipped**,
+duration 55.7 s, build succeeded (60 s). This verifies the scheduler and blocked
+status tests from session 14. Implemented recurring route/sidebar, list and
+status filtering, versioned create/edit with active references and PKT default,
+pause/resume/cancel confirmations, oldest-date generate/skip confirmations,
+blocked reason, last posted/skipped dates, dashboard card/attention link and
+Recurring badge on generated ledger rows. Captured date/version protect action
+intent even if the worker advances the schedule while confirmation is open;
+edit conflicts offer load-latest. DateField supports optional draft tracking
+and distinct calendar labels so invalid date text cannot silently reuse an
+old value. The signed-in shell polls every 30 seconds while visible and
+refocuses; newly observed generated dates refresh actual ledger-dependent
+queries. Account/category/ledger/import changes also invalidate eligibility.
+Recorded D067. No backend, migration or package changes.
+
+Verification: first 18 targeted recurrence tests passed. The four-worker full
+test run had 384 passes and two existing import-test timeouts (5 s and 15 s)
+under concurrent load. Added three more recurrence tests, improved invalidation
+and date accessibility; final `npm run lint`, `npm run build` passed (existing
+Vite large-chunk advisory). Final `npm test -- --maxWorkers=2`: **389/389 tests
+passed in 27 files** (including the previously timed-out import tests).
+The recurring feature tests cover 21 cases and the App route test is extended.
+Real browser layout/contrast/axe checks and actual API UI walkthrough remain
+unverified; normal frontend DOM tests use mocked HTTP. Previous sandbox
+loopback restriction prevents independently hosting/connecting the app.
+
+**Next:** user runs HTTPS API and web dev server; verifies creation, one
+automatic posting with no duplicate, overdue generate/skip, pause/resume/cancel,
+and dashboard/ledger in the browser. Keep M7 open until acceptance; production
+wake trigger configuration and reliability verification remain M10.
+No commit or deployment.
+
+## 2026-12-17 — Session 14: M7 persistence verified; automatic worker
+
+User supplied the full standard backend test output: **509 passed, zero failed
+or skipped**, test duration 59.6 s, build succeeded. That verifies the previous
+recurrence persistence/generation integration work. Implemented the scheduled
+background service and scoped sweep runner: startup sweep, 60-second default
+interval after completion, PKT due-today selection, separate scopes per
+candidate, cancellation, scan retries and item failure isolation. The existing
+generation/idempotency/ledger checks remain authoritative. Added current
+owner-scoped blocked eligibility to GET recurring list/detail for active due
+or missed schedules without changing schema. Mutation responses use the saved
+schedule rather than extra eligibility reads after commit. Development launch
+profiles opt in; integration-test hosts explicitly force the worker off. D066
+records production opt-in and permitted scheduled wake/check via the existing
+health endpoint; no external provider configured or tested.
+
+Updated backend and API-test project build succeeds with **0 warnings/errors**.
+Added five worker orchestration tests and one archived-account integration test,
+plus blocked-reason assertions on existing integration tests. Standard filtered
+VSTest aborted at the sandbox loopback bind (SocketException 13); a temporary
+in-process reflection harness directly invoked the five worker tests:
+**5 passed, 0 failed**. This does not exercise the real database/host or substitute
+for the standard full suite. No new migration, dependency, commit or deployment.
+
+**Next:** stop any separately running dev API, run `dotnet test` from backend,
+and share the result. Part 4 recurring screens/dashboard follow passing
+verification. Production scheduled wake configuration and reliability checks
+remain M10; M7 is still [~].
+
+## 2026-12-17 — Session 13: M7 domain verified; persistence and generation API
+
+User ran the standard domain tests locally and pasted the result: **345 passed,
+0 failed/skipped**. That verifies the session 12 calendar/domain work. Implemented
+the owner-scoped recurring application service, request validation, PKT clock,
+internal automatic generator and exact-date explicit review (generate/skip).
+The generator reuses normal transaction domain rules and BalanceGuard, saves
+the transaction and schedule watermark atomically, and protects replay using
+the schedule xmin and unique occurrence identity. Lifecycle commands are
+version-checked. Ordinary ledger entries now report their nullable immutable
+recurrence source. No automatic worker has been registered yet.
+
+Added EF configuration/repository/DI and the authenticated recurring-transactions
+controller. Generated `20261217122232_AddRecurringTransactions` and its designer
+and snapshot offline using the already-installed EF 10.0.14 tool. Host discovery
+in the sandbox stalled, so a temporary design-time factory pointing at a dummy
+local database was built solely for metadata scaffolding and then removed; no
+database connection, migration application, or real transaction occurred.
+Inspected Up/Down: additive nullable source columns, schedule table with owner
+FKs/date constraints, unique partial occurrence index and Restrict source FK.
+
+Authored three domain transaction-source tests, integration tests for CRUD,
+ownership, pause/resume/cancel, due-today internal generation, missed-date review,
+future/archived references, insufficient balance, replay/deletion, concurrent
+approval and unique-index enforcement, plus a PKT clock boundary test.
+Updated test cleanup to remove schedules after transactions. API and both test
+projects compile locally (0 warnings/errors; sequential builds with
+`--no-restore --disable-build-servers -m:1 -p:UseSharedCompilation=false`).
+VSTest/real PostgreSQL execution remains a user action in the sandboxed setup;
+these newly authored tests have not yet been executed. Updated architecture and
+D065, checklists and README.
+
+**Next:** user runs the local migration update and full `dotnet test`; following
+passing output, implement the scoped timer worker and external-trigger wiring
+plan, then recurring frontend/dashboard. M7 remains [~]. No commit/deployment.
+
+## 2026-12-17 — Session 12: M7 decisions and recurrence domain
+
+The user approved the recommended scheduler, month-end and explicit missed-date
+review policies (“yeah go with your recommendations and start implementation”).
+Recorded D062–D064. Added `Raqam.Domain/RecurringTransactions/` frequency/status
+enums, calendar arithmetic and the recurrence template. Monthly recurrence keeps
+its original day, dates use inclusive end, and a monotonic resolved-date watermark
+prevents replay; pause/resume preserves outstanding dates for review, cancel is
+terminal, and unsupported transfers, bad amounts and foreign/archived or wrong
+category references are rejected. Editing applies to unresolved dates only.
+
+Added `RecurrenceCalendarTests` and `RecurringTransactionTests` (40 new cases).
+`dotnet test tests/Raqam.Domain.Tests --no-restore --disable-build-servers
+-p:UseSharedCompilation=false` compiled both projects, then VSTest aborted
+because its loopback listener bind is denied by the sandbox. Invoked the newly
+compiled test methods and their inline theory cases in a temporary in-process
+reflection harness: **40 passed, zero failed**. This is not a full VSTest run;
+no test harness files were added to the repository. The user must run the normal
+domain suite on the Mac.
+
+**Next:** application/infra model and transaction-generation persistence with
+owner scoping, unique occurrence identity and atomic ledger+watermark save;
+then API, worker and UI. No migration, ledger entry, live scheduler or frontend
+recurrence changes were made in this step. M7 remains [~].
+
+## 2026-12-17 — Session 11: M6 accepted, M7 opened
+
+The user confirmed the real-API sample CSV walkthrough and requested moving on
+(“yeah done move on”). M6 is closed based on that report and the previous passing
+453 backend and 367 frontend tests; no independent full-browser axe/contrast or
+responsive result was provided, so those checks remain a follow-up. Archived the
+M6 checklist and opened M7 in ROADMAP/TASKS. Asked the user to choose the scheduler,
+month-end and missed-occurrence policies before coding the recurrence feature.
+No implementation, commit or deployment in this step.
+
+## 2026-12-17 — Session 10: M6 import frontend
+
+Resumed from the existing dirty working tree at M6 Part 5; no earlier files
+were reverted. Added `features/imports/` (API hooks/contracts, upload and history,
+mapping form, paginated review with per-row inclusion/categories and page-scoped
+bulk actions, confirmation and cancellation, closed-batch summary). Registered
+the two import routes and the sidebar item. Shared API client now sends multipart
+FormData and PATCH using the existing CSRF token/retry. Confirmation refreshes
+all ledger-dependent query caches. No package or migration changes. D061 records
+the frontend decisions.
+
+Verification: frontend build and lint pass (existing Vite >500 kB bundle warning).
+All 364 tests passed on the first full run. Added three more cases (upload limit,
+page-scoped bulk selection and route registration); targeted tests passed. A subsequent full run had 366 passing tests and one timeout in the 51-row pagination test under concurrent load. The test was made less expensive and given a scoped timeout. Final full run: `npm test -- --maxWorkers=4` passed all 367 tests in 26 files. A
+temporary axe-core semantic check scoped to the four new main-content views in
+jsdom passed without violations (colour contrast disabled, no layout engine).
+The local sandbox refused a loopback listener (EPERM); an isolated headless
+Chrome debugging pipe also timed out. Full-browser axe, colour contrast and
+responsive layout remain unverified. Backend was not changed or rerun; the last
+user-shared backend result was 453 passing tests in session 9.
+
+Updated README, architecture and milestone notes. Added a real-API walkthrough
+with expected sample counts and balances to TASKS.md. M6 stays [~]; no commit
+or deployment performed.
+
+**Next:** check browser accessibility and responsiveness, then import the made-up
+statements with a disposable local account and report the results. Only then
+close M6 and discuss M7 scheduling decisions.
+
+## 2026-11-30 — Session 9: M6 import API, sample files and API tests
+
+Written: `Api/Controllers/ImportsController.cs` (`api/v1/imports`), `docs/samples/signed-amounts.csv` and `debit-credit.csv` (made-up),
+`Raqam.Api.Tests/ImportTests.cs`, and in `TestApiClient.cs` a multipart upload helper plus cleanup of the three import tables.
+
+**Verification:** the AI's workspace cannot reach NuGet (B004), so the user ran `dotnet test` on the Mac and shared the output: build
+succeeded, 453 of 453 tests passed, none skipped. Part 4 is complete.
+
+**Next:** Part 5 (import screens). M6 stays `[~]`.
+
+## 2026-11-23 — Session 8 (continued): M6 import model and services
+
+Written and checked by the user's runs: the import model in Domain (`ImportMapping`, `SavedMapping`, `ImportRowEvaluator`,
+`ImportFingerprint`, `ImportRow`, `ImportBatch`); `dotnet test tests/Raqam.Domain.Tests` 299 of 299 passed (user output).
+
+Then Application and Infrastructure: `ImportService` (confirm creates every transaction through `Transaction.Create` in one save, checks the
+balance once for the batch, and is repeatable), `IImportRepository`/`ImportRepository`, three new tables (`ImportBatches`, `ImportRows`,
+`AccountImportMappings`), `Transaction.ImportBatchId`, DI registrations. The user reported "everything is successful" for build, domain
+tests, the `AddImports` migration (applied) and the existing API tests; no output was pasted, so this is user-reported. The migration
+files are on disk. The service itself has no tests yet.
+
+One refinement to D057: in the debit/credit layout a `0.00` in the column that does not apply counts as empty (banks print it); two
+non-zero amounts, or two zeros, are still an invalid row.
+
+The user stopped here and will continue in a new chat. M6 stays `[~]`.
+
+**Next:** Part 4 in `TASKS.md`: `ImportsController`, the made-up sample statements, API tests. Then the screens (Part 5), then Part 6.
+
+## 2026-11-23 — Session 8 (continued): M4 and M5 closed, M6 opened, CSV reading core
+
+The user answered "yes all are fine" to the list of remaining checks (M5 hand check, dashboard against transactions, M4 browser items,
+lint and build). M4 and M5 are closed in `ROADMAP.md` on that report plus the test output already shared (251 backend, 354 frontend);
+no figures were pasted for the browser items. The M5 checklist is archived as `TASKS-M5.md` and `TASKS.md` is now the M6 checklist.
+
+M6 design, with the user's answers: no sample file yet (a made-up one is used); the column mapping is remembered per account;
+categories are picked in the review screen with bulk apply; the overdraft rule (D049) is checked once for the final balance of the
+whole batch at confirm. Recorded as D056–D060, including two choices of mine: a hand-written CSV reader instead of CsvHelper (no new
+package; reversible) and a two-step API (upload, then apply mapping) instead of the spec's single preview call.
+
+Written (Domain, `Imports/`): `CsvReader` (UTF-8 and size/row/column/cell limits, zip/PDF/xls refusal by content, quotes, delimiter
+detection), `DateFormats` (9 exact layouts, ambiguity reported), `AmountParser` (thousands marks, currency marks, minus or brackets, never
+rounds). 3 test files. The user ran `dotnet test tests/Raqam.Domain.Tests`: 205 of 205 passed, first time.
+
+**Next:** the import model (`ImportMapping`, `ImportRowEvaluator`, `ImportBatch`, `ImportRow`), then services, migration `AddImports`, API,
+screens. README and `docs/architecture.md` get their M6 sections at close-out.
+
+## 2026-11-23 — Session 8: Dashboard analytics (M5 Part 4), test results, Part 5 documents
+
+Resumed M5 at Part 4. The user left the chart approach to the AI, so D055 chose hand-built HTML/CSS charts and no new dependency;
+income and expense are blue and orange because green and red failed the colour-blind check in dark mode.
+
+Written: `features/dashboard/` gained `dashboard-api.ts`, `dashboard-period.ts` (period in the address), `dashboard-display.ts`
+(change figures, category rows, axis), `PeriodFilter`, `SummaryCards`, `CategorySpendingCard`, `MonthlyChartCard` (with a table
+view), `BudgetOverviewCard`; `DashboardPage` composes them above the balances and recent transactions. `budget-display.ts` now holds
+the status colours the budgets page kept locally, transaction changes also refresh the dashboard queries, and `index.css` has the
+two chart colours. Tests: +49, 354 in all. In the AI's workspace: tsc, lint, build and tests clean; axe-core clean in light and
+dark at 390, 768 and 1280 px, tooltips, table view and custom range included; no overflow or console errors (stubbed API).
+
+User results shared the same day: `npm test` 25 files, 354 tests passed. First `dotnet test`: 251 tests, 250 passed, 1 failed,
+`A_bad_period_is_refused` for `to=2010-01-02`, which is 3654 days apart and so valid; my test was wrong, not the validator. The case
+became `to=2010-01-08`. Second run: 251 of 251 passed. The user then reported that everything works in the browser (no specific
+figures). `npm run lint` and `npm run build` were not run by the user.
+
+Part 5 documents: README (budgets and dashboard, pages), `docs/architecture.md` (budgets and dashboard section, frontend bullets),
+D055 in `DECISIONS.md`, `ROADMAP.md` and `CONTEXT.md` brought up to date. M5 stays `[~]` and M4 stays `[~]`: the budget hand
+check and the dashboard-against-transactions comparison are not reported, and M4's edit/delete, filter/search, phone-width and
+recovery-code checks are still open.
+
+Process incident: a doc push of `TASKS.md` and `PROGRESS.md` delivered a stale copy (the first version of a file written twice under
+the same name), which reverted the earlier update; it was only noticed when the next staging showed the original sizes. Both were
+rebuilt in full. Pushes are now written under a new name and read back from the device before they are reported.
+
+**Next:** the user does the 5-minute hand check in `TASKS.md` Part 5 and reports it; then M5 can close. After that M6 (CSV import)
+needs a sample bank CSV from the user and its open decisions made with them.
+
 ## 2026-11-20 — Session 7 (continued): User confirmations
 
 User reported (no output pasted): 2FA works with a real authenticator app; the budgets page works in the browser. Recorded in

@@ -33,10 +33,12 @@ public class LedgerService(
             movements.Expense,
             movements.TransfersIn,
             movements.TransfersOut,
-            balance);
+            balance,
+            movements.DebtIn,
+            movements.DebtOut);
     }
 
-    /// <summary>Income and expense totals for a date range, optionally for one account. Transfers excluded.</summary>
+    /// <summary>Income and expense totals for a date range, optionally for one account. Transfers and debt movements excluded.</summary>
     public async Task<LedgerTotalsResponse> GetTotalsAsync(
         DateOnly? from, DateOnly? to, Guid? accountId, CancellationToken cancellationToken)
     {

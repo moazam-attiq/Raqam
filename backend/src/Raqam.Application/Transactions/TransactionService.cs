@@ -75,6 +75,7 @@ public class TransactionService(
     public async Task<TransactionResponse> UpdateAsync(Guid id, UpdateTransactionRequest request, CancellationToken cancellationToken)
     {
         var transaction = await FindOrThrowAsync(id, cancellationToken);
+        EnsureOrdinaryMutation(transaction);
 
         var (source, destination, category) = await LoadReferencesAsync(
             request.SourceAccountId, request.DestinationAccountId, request.CategoryId, cancellationToken);
@@ -111,11 +112,18 @@ public class TransactionService(
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken)
     {
         var transaction = await FindOrThrowAsync(id, cancellationToken);
+        EnsureOrdinaryMutation(transaction);
 
         await balanceGuard.EnsureNotOverdrawnAsync(await ReversalAsync(transaction, cancellationToken), cancellationToken);
 
         transactions.Remove(transaction);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    private static void EnsureOrdinaryMutation(Transaction transaction)
+    {
+        if (transaction.DebtId is not null)
+            throw new Raqam.Domain.Common.DomainException("A linked debt movement cannot be edited or deleted as an ordinary transaction.");
     }
 
     private async Task<PagedResult<TransactionResponse>> SearchAsync(TransactionQuery query, CancellationToken cancellationToken)

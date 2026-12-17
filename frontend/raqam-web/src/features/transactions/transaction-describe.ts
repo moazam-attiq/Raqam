@@ -1,4 +1,4 @@
-import type { Transaction } from './types'
+import { isOrdinaryTransaction, ledgerTypeLabels, type Transaction } from './types'
 
 /** The category and account text for a row: a transfer reads "Transfer" and "From → To". */
 export function describeTransaction(
@@ -12,6 +12,9 @@ export function describeTransaction(
       category: 'Transfer',
       account: `${account(transaction.sourceAccountId)} → ${account(transaction.destinationAccountId)}`,
     }
+  }
+  if (!isOrdinaryTransaction(transaction)) {
+    return { category: ledgerTypeLabels[transaction.type], account: account(transaction.sourceAccountId) }
   }
   return {
     category: transaction.categoryId ? (categoryLabels.get(transaction.categoryId) ?? '—') : '—',

@@ -4,8 +4,17 @@ using Xunit;
 
 namespace Raqam.Api.Tests;
 
-public class AuthorizationTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class AuthorizationTests(TestHostFactory factory) : IClassFixture<TestHostFactory>
 {
+    [Theory]
+    [InlineData("/api/v1/savings-goals")]
+    [InlineData("/api/v1/debts")]
+    public async Task M8_routes_require_authentication(string path)
+    {
+        using var client = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(path)).StatusCode);
+    }
+
     [Fact]
     public async Task Me_WithoutAuthentication_ReturnsUnauthorized()
     {

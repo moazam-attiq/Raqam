@@ -9,13 +9,34 @@ using Xunit;
 
 namespace Raqam.Api.Tests;
 
-public class CsrfTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class CsrfTests(TestHostFactory factory) : IClassFixture<TestHostFactory>
 {
     // Logout is the only authenticated, unsafe-verb endpoint that exists right now, so it's
     // what exercises the CSRF filter (D018) — login itself is deliberately exempt. Uses a
     // throwaway user created directly via UserManager rather than the real seed credentials,
     // since those live only in the user's own secrets and shouldn't be known to a test.
     private const string Password = "Csrf-Test-Password-1!";
+
+    [Theory]
+    [InlineData("/api/v1/savings-goals")]
+    [InlineData("/api/v1/debts")]
+    public async Task M8_writes_require_csrf_token(string path)
+    {
+        using var client = CreateHttpsClient();
+        var email = await CreateTestUserAsync();
+        try
+        {
+            await LoginAsync(client, email);
+            // Valid request shapes: a missing CSRF token, not validation, must reject them.
+            object payload = path.EndsWith("savings-goals", StringComparison.Ordinal)
+                ? new { name = "Test goal", targetAmount = 500m }
+                : new { requestId = Guid.NewGuid(), direction = "Borrowed", personName = "Friend",
+                    originalAmount = 500m, transactionDate = DateOnly.FromDateTime(DateTime.UtcNow), accountId = Guid.NewGuid() };
+            var response = await client.PostAsJsonAsync(path, payload);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+        finally { await DeleteTestUserAsync(email); }
+    }
 
     [Fact]
     public async Task Logout_WithoutCsrfToken_IsRejected()

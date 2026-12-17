@@ -106,6 +106,33 @@ describe('requests', () => {
     expect(fetchMock).toHaveBeenCalledTimes(4)
   })
 
+  it('sends a multipart form unchanged with CSRF, including on a stale-token retry', async () => {
+    const form = new FormData()
+    form.append('accountId', 'account')
+    form.append('file', new File(['Date,Amount'], 'statement.csv', { type: 'text/csv' }))
+    fetchMock
+      .mockResolvedValueOnce(json({ token: 'old' }))
+      .mockResolvedValueOnce(new Response('A valid CSRF token is required.', { status: 400 }))
+      .mockResolvedValueOnce(json({ token: 'new' }))
+      .mockResolvedValueOnce(json({ id: 'import' }, 201))
+
+    await api.post('/imports', form)
+    expect(lastCall(1).init.body).toBe(form)
+    expect(lastCall().init.body).toBe(form)
+    expect(lastCall().headers['Content-Type']).toBeUndefined()
+    expect(lastCall().headers['X-CSRF-TOKEN']).toBe('new')
+    expect(lastCall().init.credentials).toBe('include')
+  })
+
+  it('sends PATCH with the JSON body and CSRF token', async () => {
+    fetchMock.mockResolvedValueOnce(json({ token: 'token' })).mockResolvedValueOnce(json({ included: 2 }))
+    await api.patch('/imports/id/rows', { rowIds: ['a'], included: true })
+    expect(lastCall().init.method).toBe('PATCH')
+    expect(lastCall().init.body).toBe(JSON.stringify({ rowIds: ['a'], included: true }))
+    expect(lastCall().headers['Content-Type']).toBe('application/json')
+    expect(lastCall().headers['X-CSRF-TOKEN']).toBe('token')
+  })
+
   it('returns undefined for 204 No Content', async () => {
     fetchMock.mockResolvedValueOnce(json({ token: 't' })).mockResolvedValueOnce(new Response(null, { status: 204 }))
 

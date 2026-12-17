@@ -7,10 +7,11 @@ interface PaginationProps {
   totalCount: number
   totalPages: number
   onPageChange: (page: number) => void
+  disabled?: boolean
 }
 
 /** "1–20 of 53" with Previous and Next. Renders nothing when everything fits on one page. */
-export function Pagination({ page, pageSize, totalCount, totalPages, onPageChange }: PaginationProps) {
+export function Pagination({ page, pageSize, totalCount, totalPages, onPageChange, disabled = false }: PaginationProps) {
   if (totalPages <= 1) {
     return null
   }
@@ -23,11 +24,11 @@ export function Pagination({ page, pageSize, totalCount, totalPages, onPageChang
         {first}–{last} of {totalCount}
       </p>
       <div className="flex gap-2">
-        <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
+        <Button variant="secondary" size="sm" disabled={disabled || page <= 1} onClick={() => onPageChange(page - 1)}>
           <ChevronLeft />
           Previous
         </Button>
-        <Button variant="secondary" size="sm" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}>
+        <Button variant="secondary" size="sm" disabled={disabled || page >= totalPages} onClick={() => onPageChange(page + 1)}>
           Next
           <ChevronRight />
         </Button>

@@ -79,14 +79,16 @@ public class TransactionRepository(RaqamDbContext db) : ITransactionRepository
         if (asOf is { } date)
             query = query.Where(t => t.TransactionDate <= date);
 
-        // One aggregate query. These four sums are the SQL form of Transaction.SignedEffectOn.
+        // One aggregate query. These six sums are the SQL form of Transaction.SignedEffectOn.
         var movements = await query
             .GroupBy(t => t.UserId)
             .Select(g => new AccountMovements(
                 g.Sum(t => t.Type == TransactionType.Income && t.SourceAccountId == accountId ? t.Amount : 0m),
                 g.Sum(t => t.Type == TransactionType.Expense && t.SourceAccountId == accountId ? t.Amount : 0m),
                 g.Sum(t => t.Type == TransactionType.Transfer && t.DestinationAccountId == accountId ? t.Amount : 0m),
-                g.Sum(t => t.Type == TransactionType.Transfer && t.SourceAccountId == accountId ? t.Amount : 0m)))
+                g.Sum(t => t.Type == TransactionType.Transfer && t.SourceAccountId == accountId ? t.Amount : 0m),
+                g.Sum(t => (t.Type == TransactionType.DebtBorrowed || t.Type == TransactionType.DebtRepaymentReceived) && t.SourceAccountId == accountId ? t.Amount : 0m),
+                g.Sum(t => (t.Type == TransactionType.DebtLent || t.Type == TransactionType.DebtRepaymentPaid) && t.SourceAccountId == accountId ? t.Amount : 0m)))
             .SingleOrDefaultAsync(cancellationToken);
 
         return movements ?? AccountMovements.None;
@@ -107,10 +109,10 @@ public class TransactionRepository(RaqamDbContext db) : ITransactionRepository
     public async Task<IncomeExpenseTotals> GetTotalsAsync(
         Guid userId, DateOnly? from, DateOnly? to, Guid? accountId, CancellationToken cancellationToken)
     {
-        // Transfers are neither income nor expense, so they are left out here (rule 3).
+        // Only genuine income/expense rows count, not transfers or debt (D069).
         var query = db.Transactions
             .AsNoTracking()
-            .Where(t => t.UserId == userId && t.Type != TransactionType.Transfer);
+            .Where(t => t.UserId == userId && (t.Type == TransactionType.Income || t.Type == TransactionType.Expense));
 
         if (from is { } fromDate)
             query = query.Where(t => t.TransactionDate >= fromDate);
@@ -136,11 +138,11 @@ public class TransactionRepository(RaqamDbContext db) : ITransactionRepository
     public async Task<IReadOnlyList<MonthlyTotal>> GetMonthlyTotalsAsync(
         Guid userId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        // Transfers are neither income nor expense (rule 3). One grouped query, never rows in memory.
+        // Transfers and debt movements are excluded (D069). One grouped query, never rows in memory.
         return await db.Transactions
             .AsNoTracking()
             .Where(t => t.UserId == userId
-                && t.Type != TransactionType.Transfer
+                && (t.Type == TransactionType.Income || t.Type == TransactionType.Expense)
                 && t.TransactionDate >= from
                 && t.TransactionDate <= to)
             .GroupBy(t => new { t.TransactionDate.Year, t.TransactionDate.Month })
@@ -151,6 +153,18 @@ public class TransactionRepository(RaqamDbContext db) : ITransactionRepository
                 g.Sum(t => t.Type == TransactionType.Expense ? t.Amount : 0m)))
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<ExistingEntry>> GetEntriesForDuplicateCheckAsync(
+        Guid userId, Guid accountId, DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
+        await db.Transactions
+            .AsNoTracking()
+            .Where(t => t.UserId == userId
+                && t.SourceAccountId == accountId
+                && (t.Type == TransactionType.Income || t.Type == TransactionType.Expense)
+                && t.TransactionDate >= from
+                && t.TransactionDate <= to)
+            .Select(t => new ExistingEntry(t.TransactionDate, t.Amount, t.Type, t.Description))
+            .ToListAsync(cancellationToken);
 
     public void Add(Transaction transaction) => db.Transactions.Add(transaction);
 

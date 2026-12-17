@@ -189,7 +189,7 @@ public class DashboardTests(ApiFactory factory)
     [InlineData("?to=2025-09-30")]                          // 'from' missing
     [InlineData("?from=2025-09-30&to=2025-09-01")]          // reversed
     [InlineData("?from=1999-12-31&to=2025-09-01")]          // before 2000
-    [InlineData("?from=2000-01-01&to=2010-01-02")]          // longer than 3660 days
+    [InlineData("?from=2000-01-01&to=2010-01-08")]          // 3660 days apart, one past the last allowed end (2010-01-07)
     [InlineData("?from=not-a-date&to=2025-09-01")]
     public async Task A_bad_period_is_refused(string query)
     {

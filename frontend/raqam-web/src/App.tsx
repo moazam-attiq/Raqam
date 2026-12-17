@@ -8,6 +8,13 @@ import { CategoriesPage } from '@/features/categories/CategoriesPage'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { SignInPage } from '@/features/auth/SignInPage'
+import { ImportsPage } from '@/features/imports/ImportsPage'
+import { ImportDetailPage } from '@/features/imports/ImportDetailPage'
+import { RecurringTransactionsPage } from '@/features/recurring-transactions/RecurringTransactionsPage'
+import { SavingsGoalsPage } from '@/features/savings-goals/SavingsGoalsPage'
+import { SavingsGoalDetailPage } from '@/features/savings-goals/SavingsGoalDetailPage'
+import { DebtsPage } from '@/features/debts/DebtsPage'
+import { DebtDetailPage } from '@/features/debts/DebtDetailPage'
 import { SecurityPage } from '@/features/security/SecurityPage'
 import { TransactionsPage } from '@/features/transactions/TransactionsPage'
 
@@ -23,6 +30,13 @@ export default function App() {
           <Route path="budgets" element={<BudgetsPage />} />
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="transactions" element={<TransactionsPage />} />
+          <Route path="recurring-transactions" element={<RecurringTransactionsPage />} />
+          <Route path="imports" element={<ImportsPage />} />
+          <Route path="imports/:id" element={<ImportDetailPage />} />
+          <Route path="savings-goals" element={<SavingsGoalsPage />} />
+          <Route path="savings-goals/:id" element={<SavingsGoalDetailPage />} />
+          <Route path="debts" element={<DebtsPage />} />
+          <Route path="debts/:id" element={<DebtDetailPage />} />
           <Route path="security" element={<SecurityPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

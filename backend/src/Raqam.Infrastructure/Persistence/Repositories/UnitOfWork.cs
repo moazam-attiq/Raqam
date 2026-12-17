@@ -26,7 +26,7 @@ public class UnitOfWork(RaqamDbContext db) : IUnitOfWork
         {
             // The services check names first for a friendly message; this catches the race
             // where two requests pass that check at once.
-            throw new ConflictException("A record with the same name already exists.");
+            throw new ConflictException("A record with the same unique value already exists. Reload it or retry the original request.");
         }
     }
 }

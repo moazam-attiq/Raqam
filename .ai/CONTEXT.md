@@ -10,8 +10,29 @@ procedures. Planned as a layered modular monolith: ASP.NET Core (.NET 10) API,
 PostgreSQL, React + TypeScript + Vite + Tailwind frontend, hosted on
 Render / Neon / Vercel.
 
-**State as of 2026-11-20 (session 7):** M0–M3 are complete; M4 (frontend) is code-complete and
-awaiting the user's browser walkthrough; M5 (budgets, dashboard analytics) is in progress. Older
+**State as of 2026-12-17 (session 18):** M0–M7 complete. User reported
+**392/392 domain and 185/185 API tests passed** after M8 backend work
+(577 standard backend tests total). M8 savings/debt domain, services,
+migration and ledger integration are verified by these local test runs.
+M8 Part 4 frontend implemented: savings goal list/detail/create/edit/archive,
+append-only contribution/reversal history; debts list/detail/record/metadata
+edit, partial/full repayment, status/direction filtering, and dashboard
+savings progress/owed-to-you/you-owe/due reminders. Client versions are frozen
+per form, uncertain protected money requests can retry the identical payload
+and request ID, and debt writes invalidate ledger-dependent queries while
+virtual savings never write the ledger.
+Build/lint passed (existing Vite large-chunk warning). Full regression
+407/407 passed, then final focused planning tests 15/15 passed (four added
+after full-run discovery, giving 411 distinct tests).
+**Next:** user runs the real-API browser walkthrough for M8 before closing
+M8 and starting M9.
+Independent M6/M7 visual/accessibility audits and M10 hosted recurring wake
+trigger remain follow-ups.
+Prior state: **as of 2026-11-30 (session 9):** M6 Parts 0 to 4 are complete (453 backend tests
+pass, user output); the next step is Part 5, the import screens. Older note: **state as of 2026-11-23 (session 8):** M0–M5 are complete (M4 and M5 closed on the user's confirmation; 251 backend and 354 frontend tests
+pass). M6 (CSV import) is in progress: decisions D056–D060 are recorded; the Domain model, `ImportService`, repository, tables and the
+`AddImports` migration are written and applied (299 domain tests pass; the rest reported working by the user); next is the API controller,
+sample files and API tests, then the screens (`TASKS.md` Part 4 onward). Older note from 2026-11-20 (session 7): M5 was in progress. Older
 note, kept for the history below it — **state as of 2026-11-11 (session 6):** M0, M1, M2 and M3 are complete.
 `backend/Raqam.sln` has the four source projects plus `Raqam.Domain.Tests` and
 `Raqam.Api.Tests`. The API has cookie authentication with TOTP 2FA, and the

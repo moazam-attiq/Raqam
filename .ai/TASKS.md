@@ -1,107 +1,58 @@
 # TASKS.md — Current milestone checklist
 
-## M5 — Budgets and dashboard analytics
+## M8 — Savings goals and debts
 
-Source: spec §11 Phase 5, §3.1, §3.5, §3.7 (income vs expenses, spending by category, monthly
-comparison, budget vs actual), §3.11 (budget alerts only), §6 (Budgets), §7.2 and §7.6.
-Goal: set monthly budgets (overall and per category), see progress with 80% and 100% alerts,
-and a dashboard whose numbers reconcile with the transactions.
+Source: spec §3.9–3.10, §4, §6.2/6.4, §7.9–7.10, §11 Phase 8.
+Goal: virtual goal planning and history, and owner-scoped lending/borrowing
+balances and settlements using real linked account movements without double
+counting. Opened 2026-12-17 (session 16) after M7 user acceptance.
 
-Opened 2026-11-20 on the user's instruction ("move to the next phase while I test") while M4's
-walkthrough is still open, so M4 stays `[~]` in `ROADMAP.md`. Decision D053 applies. The AI writes
-files; the user runs `dotnet` and `npm` and shares output. Backend code is written without a
-compiler on the AI's side, so it counts as unverified until the user's `dotnet test` output.
+### Part 0 — Accounting and lifecycle decisions
 
-### M4 carry-over (user)
+- [x] Virtual savings only; real transfers remain ordinary transfers (D068).
+- [x] Append-only positive contribution/reversal events; full single reversal, auto-completion from total, archive retains history (D068).
+- [x] Debt origination/repayment use protected distinct ledger entry types and immutable linkage; exclude from income/expense, budget, reporting and normal CSV matching. Preserve historical money fields (D069).
+- [x] Owner scoping, scoped idempotency keys and atomic saves with aggregate/account concurrency checks (D070).
+- [x] Persist constraints and update all ledger/report consumers (Parts 2–3); actual DB verification remains below.
 
-The full M4 checklist is in `TASKS-M4.md`. Still open there:
-- [x] 2FA turn-on with a real authenticator app and sign-in with it (D052): user reported it works
-      (2026-11-20)
-- [ ] Rest of the browser walkthrough with the real API at desktop and phone widths: edit and delete,
-      filter and search, a visible API validation error, recovery-code sign-in
-- [ ] D049 / D051 / D050 behaviour seen in the browser (no negative balance, no future date,
-      this-month default list)
-- [ ] Re-run after `npm install` (new `uqr` dependency): `npm test`, `npm run lint`, `npm run build`
-- [ ] `dotnet test` including the D051 future-date tests (user said passing; no full passing output shared yet)
-- [ ] Then close M4 in `ROADMAP.md`
+### Part 1 — Domain
 
-### Part 0 — Decisions
+- [x] Savings goal, immutable contribution/reversal history and derived progress/status.
+- [x] Debt aggregate, direction, linked origination/repayment movements, derived outstanding/settled/due status.
+- [x] Tests: 43 new cases covering precision, ownership, dates, archive/reversal, partial/full/overpayment, all signed directions and reserved-source validation. Both test projects build 0 warnings/errors; all 391 domain cases pass in a direct in-process harness (not VSTest).
+- [x] User confirmed 392/392 standard domain tests passed, including new creation-identity coverage.
 
-- [x] Budget model, what counts as spending, alert scope (D053)
-- [x] Dashboard endpoints: period summary, previous period, category rollup, monthly series (D054)
-- [ ] Chart approach (D055, written when Part 4 starts)
+### Part 2 — Application and infrastructure
 
-### Part 1 — Budgets backend
+- [x] Owner-scoped goal CRUD/archive, history and idempotent add/reverse.
+- [x] Owner-scoped debt list/detail/create/metadata edit, principal/repayment creation and history, idempotency and no-overpayment.
+- [x] Atomic debt + ledger save and balance guard; unique owner-scoped links and request keys, xmin/aggregate write conflict handling.
+- [x] Account balance/history, income/expense counts, dashboard/monthly totals, budgets, import duplicate matching, generic transaction mutation restrictions, transaction DTOs.
+- [x] EF configurations and generated additive migration `20261217131215_AddSavingsGoalsAndDebts` (offline). Remove temporary DebtId/DebtRepaymentId ignores; expand transaction type column beyond 20 characters for DebtRepaymentReceived and update check constraints.
+- [x] Two offline EF model checks (migration snapshot and aggregate/child tracking) pass.
+- [x] User supplied green standard runs against local database: 392/392 domain and 185/185 API tests (577 total). The M8 API tests require the migrated schema.
 
-Status: complete. The user applied the `AddBudgets` migration and ran `dotnet test` on 2026-11-20
-and reported everything working (no output pasted after a first compile error in the constraint
-tests, `TestApiClient` vs `TestDatabase`, which I fixed). Recorded as user-reported.
+### Part 3 — API
 
-- [x] Domain: `Budget` (create and edit rules), `BudgetProgress` (spent, remaining, percent,
-      status at 80% and 100%), `BudgetStatus`
-- [x] Application: contracts, validators, `IBudgetRepository`, `BudgetService`; the expense-by-
-      category aggregate on `ITransactionRepository`
-- [x] Infrastructure: `BudgetConfiguration` (check constraints, composite owner foreign key,
-      unique per owner, month and category with `NULLS NOT DISTINCT`), `BudgetRepository`
-- [x] API: `BudgetsController` (list a month, create, get with progress, edit amount, delete)
-- [x] Migration `AddBudgets` created and applied (user runs the two commands below)
-- [x] Tests: domain (`BudgetTests`, `BudgetProgressTests`), API (`BudgetTests`), database
-      constraints (`BudgetConstraintTests`); `dotnet test` green (user shares output)
+- [x] Savings and debt controllers; authentication, CSRF, validation, ownership, status and conflict behaviour.
+- [x] Integration tests written for complete/archived goal history, debt partial/full/overpayment, duplicate retry and concurrent writes, transaction-source protection and no double counting.
 
-Commands (from `backend/`):
+### Part 4 — Frontend
 
-```bash
-dotnet ef migrations add AddBudgets --project src/Raqam.Infrastructure --startup-project src/Raqam.Api
-dotnet ef database update --project src/Raqam.Infrastructure --startup-project src/Raqam.Api
-dotnet test
-```
+- [x] Goals list/detail/create/edit/archive, contribution/reversal, progress/history.
+- [x] Debts list/detail/create/edit, repay, settled/due/overdue, history.
+- [x] Existing transaction/dashboard recent/account history display protected debt entries, signed amounts, filter types and debt balance breakdown; no ordinary edit/delete.
+- [x] Dashboard goal progress and outstanding lent/borrowed reminders (due/overdue filter link).
+- [x] Compatibility changes: frontend build/lint pass; 394/394 tests pass.
+- [x] Dedicated M8 frontend build/lint passed; full regression 407/407, followed by final focused planning suite 15/15 (four added after full-run discovery, 411 distinct cases).
+- [ ] Real-browser user walkthrough.
 
-### Part 2 — Dashboard backend
+### Part 5 — Close-out
 
-Status: written. The user said the tests passed, but the output they then pasted was a compile error
-in `DashboardTests.cs` (a missing `using`, fixed twice: the first write did not reach the device). Not
-verified until a passing `dotnet test` run is shared. No migration, no new table.
+- [x] Update README/architecture and notes (status to finalize after user walkthrough).
+- [ ] Verify goal and debt balances, no double counting, partial/full repayments; user accepts.
 
-- [ ] `GET /dashboard/summary?from=&to=`: income, expense, net and count for the period, the same
-      figures for the period just before it, and expense by top-level category; transfers never counted
-- [ ] `GET /dashboard/monthly?months=N`: income and expense per month for the comparison chart
-- [ ] Totals reconcile with the transaction list for the same filters (test)
-- [ ] Tests, including transfers excluded and another user's data never counted
+### Carried-over follow-ups
 
-### Part 3 — Budgets frontend
-
-Status: complete. Checked in the AI's workspace (305 frontend tests pass, lint and build clean, axe
-clean in light and dark, no horizontal overflow at 390 and 768 px); the user reported it works in the
-browser. The user's own `npm test` / `lint` / `build` output for it has not been shared.
-
-- [x] `/budgets` page (`features/budgets/`): month switcher (kept in the address as `?month=2026-11`),
-      overall and category budgets with progress bars and status, alerts at 80% and 100% in the page,
-      empty, loading and error states, a "Budgets" link in the sidebar
-- [x] Create, edit amount and delete dialogs (a duplicate and a stale edit are handled as elsewhere)
-- [x] Budget progress refreshes after any transaction is added, edited or deleted
-- [x] Tests (`budgets.test.tsx`, `budget-month.test.ts`) and an axe pass in both themes
-- [x] Seen in the browser by the user with the real API: user reported the budgets page works
-      (2026-11-20)
-
-### Part 4 — Dashboard analytics frontend
-
-- [ ] Period filter: this month, previous month, this year, custom range
-- [ ] Income, expense and net cards with the change against the previous period
-- [ ] Expense by category chart and monthly comparison chart (chart approach decided in D054)
-- [ ] Budget usage and alerts on the dashboard
-- [ ] Tests, axe pass, responsive check
-
-### Part 5 — Verification and close-out
-
-- [ ] Budget calculations checked by hand against known transactions (user, or recorded test)
-- [ ] Dashboard totals reconcile with the transactions list for the same period (user)
-- [ ] README, `docs/architecture.md`, `DECISIONS.md`, `PROGRESS.md` current; close M5 in
-      `ROADMAP.md` only after verification by output the user shared
-
-### Process reminders
-
-- The device bridge has silently failed to apply pushes before. After every push, re-stage a
-  file and read its content before telling the user to build.
-- Before editing any `.csproj`, `.sln`, tool manifest or `package.json` the user also changes,
-  stage and read the live file first.
-- The AI has no shell on the Mac in this setup; the user runs `dotnet` and `npm` commands.
+- [ ] Independent M6/M7 full-browser axe/colour-contrast/responsive audit (feature walkthroughs confirmed by user).
+- [ ] M10 configure/verify production recurring wake/trigger; no public posting endpoint.

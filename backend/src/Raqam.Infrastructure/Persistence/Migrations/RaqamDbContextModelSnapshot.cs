@@ -327,39 +327,362 @@ namespace Raqam.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Raqam.Domain.Transactions.Transaction", b =>
+            modelBuilder.Entity("Raqam.Domain.Debts.Debt", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreationMetadataFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly?>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<decimal>("OriginalAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("PersonName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateOnly>("TransactionDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "AccountId");
+
+                    b.HasIndex("UserId", "RequestId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "Direction", "DueDate");
+
+                    b.ToTable("Debts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Debts_Amount_Positive", "\"OriginalAmount\" > 0");
+
+                            t.HasCheckConstraint("CK_Debts_Direction_Valid", "\"Direction\" IN ('Lent', 'Borrowed')");
+
+                            t.HasCheckConstraint("CK_Debts_DueDate", "\"DueDate\" IS NULL OR \"DueDate\" >= \"TransactionDate\"");
+
+                            t.HasCheckConstraint("CK_Debts_Request", "\"RequestId\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_Debts_Revision", "\"Revision\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Raqam.Domain.Debts.DebtRepayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
                         .HasColumnType("uuid");
 
                     b.Property<decimal>("Amount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DebtId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateOnly>("RepaymentDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "AccountId");
+
+                    b.HasIndex("UserId", "DebtId", "RepaymentDate");
+
+                    b.HasIndex("UserId", "DebtId", "RequestId")
+                        .IsUnique();
+
+                    b.ToTable("DebtRepayments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DebtRepayments_Amount_Positive", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_DebtRepayments_Request", "\"RequestId\" <> '00000000-0000-0000-0000-000000000000'");
+                        });
+                });
+
+            modelBuilder.Entity("Raqam.Domain.Imports.AccountImportMapping", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SettingsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "AccountId")
+                        .IsUnique();
+
+                    b.ToTable("AccountImportMappings", (string)null);
+                });
+
+            modelBuilder.Entity("Raqam.Domain.Imports.ImportBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ConfirmedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DuplicateRows")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("FileHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("ImportedRows")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("InvalidRows")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("MappingJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("TotalRows")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CreatedAtUtc");
+
+                    b.HasIndex("UserId", "AccountId", "FileHash");
+
+                    b.ToTable("ImportBatches", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ImportBatches_Counts_NotNegative", "\"TotalRows\" >= 0 AND \"ImportedRows\" >= 0 AND \"DuplicateRows\" >= 0 AND \"InvalidRows\" >= 0");
+
+                            t.HasCheckConstraint("CK_ImportBatches_Status_Valid", "\"Status\" IN ('Uploaded', 'Previewed', 'Confirmed', 'Cancelled')");
+                        });
+                });
+
+            modelBuilder.Entity("Raqam.Domain.Imports.ImportRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CreatedTransactionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DuplicateFingerprint")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("ImportBatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Included")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<decimal?>("ParsedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateOnly?>("ParsedDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ParsedDescription")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("ParsedReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ParsedType")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.PrimitiveCollection<string[]>("RawCells")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<int>("RowNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CategoryId");
+
+                    b.HasIndex("UserId", "ImportBatchId", "RowNumber")
+                        .IsUnique();
+
+                    b.ToTable("ImportRows", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ImportRows_Included_Importable", "\"Included\" = FALSE OR \"Status\" IN ('Valid', 'PossibleDuplicate')");
+
+                            t.HasCheckConstraint("CK_ImportRows_ParsedAmount_Positive", "\"ParsedAmount\" IS NULL OR \"ParsedAmount\" > 0");
+
+                            t.HasCheckConstraint("CK_ImportRows_ParsedType_Valid", "\"ParsedType\" IS NULL OR \"ParsedType\" IN ('Income', 'Expense')");
+
+                            t.HasCheckConstraint("CK_ImportRows_RowNumber_Positive", "\"RowNumber\" >= 1");
+
+                            t.HasCheckConstraint("CK_ImportRows_Status_Valid", "\"Status\" IN ('Pending', 'Skipped', 'Valid', 'Invalid', 'PossibleDuplicate')");
+                        });
+                });
+
+            modelBuilder.Entity("Raqam.Domain.RecurringTransactions.RecurringTransaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("CategoryId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Description")
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateOnly?>("LastGeneratedOccurrence")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("LastResolvedOccurrence")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<Guid?>("DestinationAccountId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Merchant")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<Guid>("SourceAccountId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateOnly>("TransactionDate")
+                    b.Property<DateOnly?>("NextOccurrenceDate")
                         .HasColumnType("date");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<string>("Type")
                         .IsRequired()
@@ -380,21 +703,246 @@ namespace Raqam.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Status", "NextOccurrenceDate");
+
+                    b.HasIndex("UserId", "AccountId");
+
                     b.HasIndex("UserId", "CategoryId");
 
+                    b.HasIndex("UserId", "Status", "NextOccurrenceDate");
+
+                    b.ToTable("RecurringTransactions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RecurringTransactions_Amount_Positive", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_RecurringTransactions_DateRange", "\"EndDate\" IS NULL OR \"EndDate\" >= \"StartDate\"");
+
+                            t.HasCheckConstraint("CK_RecurringTransactions_Frequency_Valid", "\"Frequency\" IN ('Daily', 'Weekly', 'Monthly')");
+
+                            t.HasCheckConstraint("CK_RecurringTransactions_NextDate", "(\"Status\" IN ('Active', 'Paused') AND \"NextOccurrenceDate\" IS NOT NULL AND \"NextOccurrenceDate\" >= \"StartDate\" AND (\"EndDate\" IS NULL OR \"NextOccurrenceDate\" <= \"EndDate\") AND (\"LastResolvedOccurrence\" IS NULL OR \"NextOccurrenceDate\" > \"LastResolvedOccurrence\")) OR (\"Status\" IN ('Completed', 'Cancelled') AND \"NextOccurrenceDate\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_RecurringTransactions_ResolvedDate", "\"LastGeneratedOccurrence\" IS NULL OR (\"LastResolvedOccurrence\" IS NOT NULL AND \"LastGeneratedOccurrence\" <= \"LastResolvedOccurrence\")");
+
+                            t.HasCheckConstraint("CK_RecurringTransactions_Status_Valid", "\"Status\" IN ('Active', 'Paused', 'Completed', 'Cancelled')");
+
+                            t.HasCheckConstraint("CK_RecurringTransactions_Type_Valid", "\"Type\" IN ('Income', 'Expense')");
+                        });
+                });
+
+            modelBuilder.Entity("Raqam.Domain.SavingsGoals.SavingsContribution", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateOnly>("ContributionDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ReversesContributionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SavingsGoalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "SavingsGoalId", "ContributionDate");
+
+                    b.HasIndex("UserId", "SavingsGoalId", "RequestId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "SavingsGoalId", "ReversesContributionId")
+                        .IsUnique()
+                        .HasFilter("\"ReversesContributionId\" IS NOT NULL");
+
+                    b.ToTable("SavingsContributions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SavingsContributions_Amount_Positive", "\"Amount\" > 0");
+
+                            t.HasCheckConstraint("CK_SavingsContributions_Kind_Shape", "(\"Kind\" = 'Contribution' AND \"ReversesContributionId\" IS NULL)\nOR (\"Kind\" = 'Reversal' AND \"ReversesContributionId\" IS NOT NULL AND \"ReversesContributionId\" <> \"Id\")");
+
+                            t.HasCheckConstraint("CK_SavingsContributions_Request", "\"RequestId\" <> '00000000-0000-0000-0000-000000000000'");
+                        });
+                });
+
+            modelBuilder.Entity("Raqam.Domain.SavingsGoals.SavingsGoal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("TargetAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateOnly?>("TargetDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "IsArchived", "TargetDate");
+
+                    b.ToTable("SavingsGoals", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SavingsGoals_Revision", "\"Revision\" >= 0");
+
+                            t.HasCheckConstraint("CK_SavingsGoals_Target_Positive", "\"TargetAmount\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Raqam.Domain.Transactions.Transaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DebtId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("DebtRepaymentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("DestinationAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ImportBatchId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Merchant")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateOnly?>("RecurringOccurrenceDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("RecurringTransactionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SourceAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("TransactionDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CategoryId");
+
+                    b.HasIndex("UserId", "DebtId")
+                        .IsUnique()
+                        .HasFilter("\"DebtId\" IS NOT NULL AND \"DebtRepaymentId\" IS NULL");
+
+                    b.HasIndex("UserId", "DebtRepaymentId")
+                        .IsUnique()
+                        .HasFilter("\"DebtRepaymentId\" IS NOT NULL");
+
                     b.HasIndex("UserId", "DestinationAccountId");
+
+                    b.HasIndex("UserId", "ImportBatchId");
 
                     b.HasIndex("UserId", "SourceAccountId");
 
                     b.HasIndex("UserId", "TransactionDate");
 
+                    b.HasIndex("UserId", "DebtId", "DebtRepaymentId");
+
+                    b.HasIndex("UserId", "RecurringTransactionId", "RecurringOccurrenceDate")
+                        .IsUnique()
+                        .HasFilter("\"RecurringTransactionId\" IS NOT NULL");
+
                     b.ToTable("Transactions", null, t =>
                         {
                             t.HasCheckConstraint("CK_Transactions_Amount_Positive", "\"Amount\" > 0");
 
-                            t.HasCheckConstraint("CK_Transactions_Shape", "(\"Type\" = 'Transfer' AND \"DestinationAccountId\" IS NOT NULL AND \"CategoryId\" IS NULL AND \"DestinationAccountId\" <> \"SourceAccountId\") OR (\"Type\" <> 'Transfer' AND \"DestinationAccountId\" IS NULL AND \"CategoryId\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_Transactions_DebtSource", "(\"Type\" IN ('Income', 'Expense', 'Transfer') AND \"DebtId\" IS NULL AND \"DebtRepaymentId\" IS NULL)\nOR (\"Type\" IN ('DebtLent', 'DebtBorrowed') AND \"DebtId\" IS NOT NULL AND \"DebtRepaymentId\" IS NULL\n    AND \"ImportBatchId\" IS NULL AND \"RecurringTransactionId\" IS NULL AND \"RecurringOccurrenceDate\" IS NULL)\nOR (\"Type\" IN ('DebtRepaymentReceived', 'DebtRepaymentPaid') AND \"DebtId\" IS NOT NULL AND \"DebtRepaymentId\" IS NOT NULL\n    AND \"ImportBatchId\" IS NULL AND \"RecurringTransactionId\" IS NULL AND \"RecurringOccurrenceDate\" IS NULL)");
 
-                            t.HasCheckConstraint("CK_Transactions_Type_Valid", "\"Type\" IN ('Income', 'Expense', 'Transfer')");
+                            t.HasCheckConstraint("CK_Transactions_RecurringSource", "(\"RecurringTransactionId\" IS NULL AND \"RecurringOccurrenceDate\" IS NULL) OR (\"RecurringTransactionId\" IS NOT NULL AND \"RecurringOccurrenceDate\" IS NOT NULL AND \"ImportBatchId\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_Transactions_Shape", "(\"Type\" = 'Transfer' AND \"DestinationAccountId\" IS NOT NULL AND \"CategoryId\" IS NULL\n    AND \"DestinationAccountId\" <> \"SourceAccountId\")\nOR (\"Type\" IN ('Income', 'Expense') AND \"DestinationAccountId\" IS NULL AND \"CategoryId\" IS NOT NULL)\nOR (\"Type\" IN ('DebtLent', 'DebtBorrowed', 'DebtRepaymentReceived', 'DebtRepaymentPaid')\n    AND \"DestinationAccountId\" IS NULL AND \"CategoryId\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_Transactions_Type_Valid", "\"Type\" IN ('Income', 'Expense', 'Transfer', 'DebtLent', 'DebtBorrowed', 'DebtRepaymentReceived', 'DebtRepaymentPaid')");
                         });
                 });
 
@@ -553,6 +1101,141 @@ namespace Raqam.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("Raqam.Domain.Debts.Debt", b =>
+                {
+                    b.HasOne("Raqam.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Raqam.Domain.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "AccountId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Raqam.Domain.Debts.DebtRepayment", b =>
+                {
+                    b.HasOne("Raqam.Domain.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "AccountId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Raqam.Domain.Debts.Debt", null)
+                        .WithMany("Repayments")
+                        .HasForeignKey("UserId", "DebtId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Raqam.Domain.Imports.AccountImportMapping", b =>
+                {
+                    b.HasOne("Raqam.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Raqam.Domain.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "AccountId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Raqam.Domain.Imports.ImportBatch", b =>
+                {
+                    b.HasOne("Raqam.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Raqam.Domain.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "AccountId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Raqam.Domain.Imports.ImportRow", b =>
+                {
+                    b.HasOne("Raqam.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Raqam.Domain.Categories.Category", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "CategoryId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Raqam.Domain.Imports.ImportBatch", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "ImportBatchId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Raqam.Domain.RecurringTransactions.RecurringTransaction", b =>
+                {
+                    b.HasOne("Raqam.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Raqam.Domain.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "AccountId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Raqam.Domain.Categories.Category", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "CategoryId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Raqam.Domain.SavingsGoals.SavingsContribution", b =>
+                {
+                    b.HasOne("Raqam.Domain.SavingsGoals.SavingsGoal", null)
+                        .WithMany("Contributions")
+                        .HasForeignKey("UserId", "SavingsGoalId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Raqam.Domain.SavingsGoals.SavingsContribution", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "SavingsGoalId", "ReversesContributionId")
+                        .HasPrincipalKey("UserId", "SavingsGoalId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Raqam.Domain.SavingsGoals.SavingsGoal", b =>
+                {
+                    b.HasOne("Raqam.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Raqam.Domain.Transactions.Transaction", b =>
                 {
                     b.HasOne("Raqam.Infrastructure.Identity.ApplicationUser", null)
@@ -567,9 +1250,27 @@ namespace Raqam.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("UserId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Raqam.Domain.Debts.Debt", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "DebtId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Raqam.Domain.Accounts.Account", null)
                         .WithMany()
                         .HasForeignKey("UserId", "DestinationAccountId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Raqam.Domain.Imports.ImportBatch", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "ImportBatchId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Raqam.Domain.RecurringTransactions.RecurringTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "RecurringTransactionId")
                         .HasPrincipalKey("UserId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
@@ -579,6 +1280,22 @@ namespace Raqam.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("UserId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Raqam.Domain.Debts.DebtRepayment", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "DebtId", "DebtRepaymentId")
+                        .HasPrincipalKey("UserId", "DebtId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Raqam.Domain.Debts.Debt", b =>
+                {
+                    b.Navigation("Repayments");
+                });
+
+            modelBuilder.Entity("Raqam.Domain.SavingsGoals.SavingsGoal", b =>
+                {
+                    b.Navigation("Contributions");
                 });
 #pragma warning restore 612, 618
         }

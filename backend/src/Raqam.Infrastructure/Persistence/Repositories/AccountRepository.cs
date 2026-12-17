@@ -27,4 +27,7 @@ public class AccountRepository(RaqamDbContext db) : IAccountRepository
 
     public void ExpectVersion(Account account, uint version) =>
         db.Entry(account).Property(a => a.Version).OriginalValue = version;
+
+    public void MarkForConcurrency(Account account) =>
+        db.Entry(account).Property(a => a.UpdatedAtUtc).IsModified = true;
 }

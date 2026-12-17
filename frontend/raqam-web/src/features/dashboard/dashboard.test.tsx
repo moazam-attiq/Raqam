@@ -50,6 +50,13 @@ function fakeApi({ accounts = [meezan, wallet, old], items = [expense, income, t
       const id = balance[1]!
       return json({ accountId: id, currencyCode: 'PKR', openingBalance: 0, income: 0, expense: 0, transfersIn: 0, transfersOut: 0, balance: balances[id] ?? 0 })
     }
+    // The analytics sections have their own tests (dashboard-analytics.test.tsx); here they only need to answer.
+    if (method === 'GET' && path === '/dashboard/summary') {
+      const totals = { from: call.query.from, to: call.query.to, income: 0, expense: 0, net: 0, transactionCount: 0 }
+      return json({ current: totals, previous: totals, expenseByCategory: [] })
+    }
+    if (method === 'GET' && path === '/dashboard/monthly') return json([])
+    if (method === 'GET' && path === '/budgets') return json([])
     if (method === 'GET' && path === '/categories') return json([category('food', 'Food'), category('salary', 'Salary', { type: 'Income' })])
     if (method === 'GET' && path === '/transactions') {
       return json({ items, page: 1, pageSize: Number(call.query.pageSize), totalCount: items.length, totalPages: 1 })
@@ -157,5 +164,9 @@ describe('the dashboard', () => {
     // Saving refetches the recent list and the balances.
     await waitFor(() => expect(api.sent('GET', '/transactions').length).toBeGreaterThan(1))
     await waitFor(() => expect(api.sent('GET', '/accounts/meezan/balance').length).toBeGreaterThan(1))
+    // ...and the period's totals, the charts and the budgets, which all come from the same ledger.
+    await waitFor(() => expect(api.sent('GET', '/dashboard/summary').length).toBeGreaterThan(1))
+    await waitFor(() => expect(api.sent('GET', '/dashboard/monthly').length).toBeGreaterThan(1))
+    await waitFor(() => expect(api.sent('GET', '/budgets').length).toBeGreaterThan(1))
   })
 })

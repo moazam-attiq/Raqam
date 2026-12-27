@@ -4,5 +4,8 @@ namespace Raqam.Application.Common;
 public static class PakistanCalendar
 {
     public static DateOnly Today(TimeProvider clock) =>
-        DateOnly.FromDateTime(clock.GetUtcNow().ToOffset(TimeSpan.FromHours(5)).DateTime);
+        DateAt(clock.GetUtcNow());
+
+    public static DateOnly DateAt(DateTimeOffset instant) =>
+        DateOnly.FromDateTime(instant.ToOffset(TimeSpan.FromHours(5)).DateTime);
 }

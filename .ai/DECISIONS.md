@@ -1778,3 +1778,214 @@ being changed visible, and the API remains the authority on confirmation.
   existing protected API, never a second ordinary transaction. Virtual goal
   contributions invalidate only savings queries. Debt cash mutations invalidate
   debts and account/transaction/dashboard/budget/recurring queries.
+
+## D072 — M9 report classification and calendar grouping
+
+**Date:** 2026-12-27 **Status:** Implemented; PostgreSQL integration verification pending
+
+- Ordinary net saving means income less expense, not virtual savings
+  allocations or cash balance change. Debt lent/borrowed and received/paid
+  repayments appear separately; transfer totals count each matched entry once.
+  Income/expense count reconciles with the dashboard; ledger entry count includes
+  every selected kind. Savings trend is the ordinary net by calendar month.
+- Inclusive date ranges require from/to, max 3660 days from 2000 onward.
+  Daily/weekly (Monday)/monthly/yearly buckets clip to the requested range
+  and contain zeros for empty periods. PostgreSQL groups by posted date and
+  transaction type, then application fills buckets.
+- Reports, list and export reuse the same owner-scoped filter builder: account
+  matches either transfer side, category matches parent or its children,
+  inclusive dates and optional search/type where applicable. Category breakdown
+  rolls up to parent, ordinary amounts only; account breakdown includes
+  archived and zero-activity owned accounts. Budget performance uses the
+  existing monthly BudgetService and optionally an exact category budget.
+  Overall and category rows overlap and are never summed into a total.
+- No new tables. No report snapshot across requests; each read reflects
+  current ledger data.
+
+## D073 — Bounded typed export and safe CSV first
+
+**Date:** 2026-12-27 **Status:** Implemented; integration verification pending
+
+- Export table carries typed text, dates, integer counts and decimal money.
+  Separate renderer writes UTF-8 BOM CSV, invariant 2-decimal money, ISO dates,
+  CRLF, and quoted/escaped text. Formula-triggering user text (including hidden
+  leading whitespace/control/format chars and full-width operators) is prefixed
+  with an apostrophe. Signed trusted numbers remain numeric. No internal IDs.
+- Transactions export same selected filters/sort without pagination, one
+  bounded query (10,001 probe, reject above 10,000 rather than truncate).
+  Account filter adds signed account movement and distinct filename.
+  Selected report CSVs call the same report application service; explicit
+  report type allowlist, fixed filenames, authenticated/no-store responses.
+- Only CSV accepted in this step, no new dependencies. XLSX/PDF follow the
+  same data path; QuestPDF license review remains user decision.
+
+## D074 — M9 Reports UI and authenticated CSV download
+
+**Decision (2026-12-27):** The Reports page requests only the selected report.
+Use the existing period selector, native select controls, PKR formatting,
+tables with comparative amount bars, and a separate month selector for budgets.
+The selected filters are page-local; report views reset on navigation or refresh.
+Period rows are paginated locally (30 at a time), with all totals and exported
+rows independent of the page. Other ledger movement is displayed separately
+from ordinary income/expense totals, and overlapping budgets are not summed.
+
+**Download:** Reuse the credentialed API client and mutation session-expiry
+handling for CSV. Require a successful CSV response, preserve bytes with Blob,
+use a known local filename (no CORS dependency on Content-Disposition), trigger
+a browser download and release the object URL. Use exactly the displayed report
+or transaction filters; do not pass pagination. Disable while the corresponding
+query is unavailable/refetching or the report custom dates are uncommitted.
+Invalidate report queries alongside account/category/budget/ledger mutations.
+
+**Why:** Keeps the backend authoritative and the UI consistent with existing
+features, avoids introducing chart or file-download dependencies, and ensures
+a JSON error is not downloaded as a spreadsheet.
+
+## D075 — QuestPDF Community License and bounded printable exports
+
+**Decision (2026-12-27):** User explicitly confirmed review of
+https://www.questpdf.com/license/community.html and Community License
+eligibility. Pin QuestPDF 2026.9.2 in Infrastructure, configure Community
+before generating PDF, use the same typed export table. No schema change.
+Cap PDF at 1,000 rows (request error; suggest CSV/Excel); no truncation.
+Use landscape A4/A3, repeated headings, page numbers and scope/row count.
+The renderer initializes bundled font once at first use. Include unchanged
+Noto Naskh Arabic Regular v1.08 from the locally installed Android Studio
+layoutlib distribution, with embedded copyright and SIL OFL 1.1 notice,
+as a portable Arabic/Urdu fallback alongside Lato. SHA-256:
+`4a23dc5dea7f846fb274f7ebb256d25063bc432e2cb810fc9eeb964a3d7ae217`.
+If text glyphs cannot be rendered, fail rather than silently misrepresent it.
+
+**Deployment:** QuestPDF contains native rendering dependencies; local
+restore/build/test and production Linux smoke test required. Eligibility
+must continue to apply. Sandbox DNS cannot resolve NuGet, so actual PDF
+compilation/rendering remains user-side.
+
+## D076 — Excel export using bounded OOXML, shared download format selector
+
+**Decision:** Use built-in ZipArchive and XmlWriter, no spreadsheet package,
+one worksheet with 10,000-row cap, fixed workbook parts, freeze/filter headers,
+DateOnly encoded as styled Excel dates, counts and money as numeric cells;
+all untrusted text is inlineStr, never a formula, external relationship or
+macro. Preserve literal SpreadsheetML escape strings and controls. Preserve
+dates before 1900 and values outside the conservative 15-digit two-decimal
+range as exact text rather than losing digits.
+
+Both existing export endpoints accept CSV/XLSX/PDF case-insensitively.
+All four UI download locations choose format (default CSV) and send their
+current filters, same credentials/session handling, expected MIME, fixed
+filename extension and Blob. No pagination passed to export. Each renderer
+uses the existing owner-scoped typed data service.
+
+## D077 — Persistent owner-scoped notifications, observed state and preferences
+
+**Decision (2026-12-27):** No background email/push or new public trigger.
+An authenticated, CSRF-protected `POST /api/v1/notifications/refresh` evaluates
+current owner data in the Pakistan calendar. GET is read-only, with newest-first
+pagination, optional unread filter and independent unread count. The later UI
+will refresh on sign-in/foreground, after relevant mutations and manually;
+events unobserved between refreshes are not reconstructed historically. No
+ledger mutations or side effects on GET. Refresh uses a snapshot of current
+preferences; changes govern subsequent refreshes, not existing history.
+
+- Budget warning defaults to 80% (configurable 1–99%), limit fixed at 100%.
+  Separate event slots per budget ID, current calendar month only. If both are
+  enabled and first observed above the limit, both are created. Existing
+  budget spending rules remain authoritative.
+- Active recurring schedule's next occurrence within 0–30 days, default 3,
+  inclusive of today. Key includes schedule/date. Existing missed-occurrence
+  review remains separate; no extra overdue recurrence alert.
+- Outstanding debt due defaults to today (lead 0–30 days); overdue fires
+  separately once per debt/due date. No alerts for settled/undated debts.
+- Active savings milestone defaults to 50% (configurable 1–99%), completion
+  fixed at 100%; separate stable slots; no alerts for archived goals.
+- Each type can be disabled independently, except both savings slots share
+  one toggle. Changing thresholds/re-crossing does not recreate an already
+  delivered event; rescheduling a due date changes the date identity.
+- One saved preference profile per owner, defaults without inserting on GET,
+  full atomic PUT (last writer wins). Owner from session, never request body.
+- Notification snapshots persist after financial record changes/deletion;
+  polymorphic related ID is a navigation hint, not a FK. Owner cascade only
+  removes non-financial alerts/preferences on account deletion.
+- Unique (UserId, DeduplicationKey) and PostgreSQL ON CONFLICT DO NOTHING
+  deduplicate concurrent refreshes; insert transaction ordered by key. Read
+  one/all are idempotent and preserve initial read timestamp.
+
+**Migration:** `20261227092427_AddNotifications`, scaffolded by EF design
+services against offline model. Only two new tables and their indexes.
+
+**UI implementation (2026-12-27):** The signed-in shell owns one 60-second
+foreground refresh query. Refresh additionally runs on mount, refocus,
+reconnect, relevant financial changes and preferences save; manual refresh
+shares the same operation. Successful financial writes do not await alert
+generation. Refresh and read actions invalidate count/history GETs, including
+cancelling older in-flight reads. Notification query keys include user ID;
+server ownership always remains authoritative. Both navbar bells use the same
+small page-size-one count query. The full inbox uses URL filter/page, 20-row
+server pages, read-one/read-all, and historical related-record links. The
+preferences form sends the complete saved profile, validates integer ranges,
+keeps unsaved edits on errors and supports discarding changes. No additional
+background services, browser push or email.
+
+## D078 — M10 Part 1 production packaging and security patch
+
+M9 accepted 2026-12-27 (269 API, 446 frontend tests). Align Microsoft
+Identity/EF/OpenAPI/EF tool/MVC testing versions to 10.0.16, the minimum
+fixed version identified in GHSA-47j5-f64q-w7xc and GHSA-fq9x-gv3c-8fxr.
+Do not suppress vulnerability audits. Local runtime must also be patched;
+SDK and standalone package updates do not replace deployed shared runtimes.
+Non-root multi-stage framework-dependent container builds from backend/
+with the 10.0 SDK and patched Ubuntu-based ASP.NET 10.0.16 runtime;
+uses Render PORT with local 8080 default. No secrets, development config or
+automatic migrations; published files read-only to app user. Vercel has a SPA
+rewrite and baseline security headers. Production keeps structured logs but
+suppresses routine EF SQL command info and omits seed owner email.
+No public-facing deployment before domain/cookie, proxy trust, data protection,
+TLS database access, reliable recurring scheduling and backups are resolved.
+
+Original notifications remain in-app; server scheduling and external delivery
+are different concerns. A Web Push or email delivery extension needs explicit
+user approval, opt-in, and a reliable server-side evaluator; no implementation
+or delivery assumed in the present release.
+
+
+## D079 — M10 opt-in Web Push extension (approved 2026-12-27)
+
+User explicitly requested notifications when portal is closed. Supersedes the
+previous no-push scope only for this opt-in channel; email remains excluded.
+Server evaluates opted-in owners independently of foreground sessions, using
+existing inbox deduplication and preferences. Store encrypted browser endpoint
+and keys, endpoint hash uniqueness, per-owner cap of ten subscriptions,
+and durable per-notification/device delivery state. Strict push provider
+HTTPS allowlist, no redirects, generic lock-screen payload, five bounded
+attempts, 24-hour unread alert delivery window, stale endpoint cleanup.
+PostgreSQL advisory sweep lock; not exactly-once external delivery. Explicit
+browser permission, no ledger caching, sign-out best-effort device revocation,
+closed tab not a sign-out. Disabled by default; locally generate stable VAPID
+keys; production mandates durable protected data-protection keys and reliable
+always-on hosting. Lib.Net.Http.WebPush 3.3.1 package selected for RFC 8291 aes128gcm delivery rather than legacy aesgcm; restore/test and real-device
+delivery pending. No production deployment, live send or migration by AI.
+
+
+## D080 — Native, zero-cost, no-card production deployment (2026-12-27)
+
+User approved production hardening but explicitly rejected Docker and any
+charge/payment card including verification. Supersedes the Docker/Render
+portion of D078; security patch requirements remain. Native framework-dependent
+combined React/API publish serves same-origin on a free HTTPS subdomain; no
+purchased domain or third-party cookies. Require exact hosts, HTTPS, verified
+PostgreSQL TLS, trusted explicit peer forwarding, secure host-only cookies,
+strict unsafe browser origin and five-per-minute login rate limit, production
+CSP/security headers/no-store, generic liveness, explicit first-owner bootstrap.
+Use standard ASP.NET DataProtection certificate encryption with an EF XML
+repository in PostgreSQL, not a paid disk; distinct environments and privately
+backed-up cert and database keys. No custom cryptography. AddDataProtectionKeys
+migration operator applied. Render official guidance requires Docker for .NET
+and free sleeps; native MonsterASP.NET Free claims no card, .NET 10, free
+subdomain but sleeps after 30 minutes. Candidate only; Neon Free also claims
+no card. Combined site makes Vercel optional; separate topology needs explicit
+same-origin proxy verification. No hosting registration, charges, trial,
+card, deploy or production migration. Free sleeping service cannot promise
+timely background delivery; no scheduler/keepalive bypass. Runtime patch,
+tests, TLS/provider and real restart verification, free signup approval and
+backup/restore pending.

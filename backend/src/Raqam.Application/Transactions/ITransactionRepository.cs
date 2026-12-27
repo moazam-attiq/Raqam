@@ -1,3 +1,4 @@
+using Raqam.Application.Reports;
 using Raqam.Domain.Transactions;
 
 namespace Raqam.Application.Transactions;
@@ -39,6 +40,11 @@ public interface ITransactionRepository
     /// </summary>
     Task<IReadOnlyList<ExistingEntry>> GetEntriesForDuplicateCheckAsync(
         Guid userId, Guid accountId, DateOnly from, DateOnly to, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<DailyLedgerTotal>> GetDailyLedgerTotalsAsync(Guid userId, TransactionQuery filter, CancellationToken cancellationToken);
+    Task<IReadOnlyList<LedgerBreakdownTotal>> GetLedgerBreakdownAsync(Guid userId, TransactionQuery filter, BreakdownDimension dimension, CancellationToken cancellationToken);
+    /// <summary>One bounded, ordered query with the same filters as SearchAsync, ignoring pagination.</summary>
+    Task<IReadOnlyList<Transaction>> GetExportRowsAsync(Guid userId, TransactionQuery filter, int limit, CancellationToken cancellationToken);
 
     void Add(Transaction transaction);
 

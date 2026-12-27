@@ -8,26 +8,63 @@ dashboard and reports, recurring transactions, savings goals, lent/borrowed
 tracking, in-app notifications, CSV/XLSX/PDF exports, and backup/restore
 procedures. Planned as a layered modular monolith: ASP.NET Core (.NET 10) API,
 PostgreSQL, React + TypeScript + Vite + Tailwind frontend, hosted on
-Render / Neon / Vercel.
+native same-origin .NET + PostgreSQL on verified free/no-card hosting (D080).
 
-**State as of 2026-12-17 (session 18):** M0–M7 complete. User reported
-**392/392 domain and 185/185 API tests passed** after M8 backend work
-(577 standard backend tests total). M8 savings/debt domain, services,
-migration and ledger integration are verified by these local test runs.
-M8 Part 4 frontend implemented: savings goal list/detail/create/edit/archive,
-append-only contribution/reversal history; debts list/detail/record/metadata
-edit, partial/full repayment, status/direction filtering, and dashboard
-savings progress/owed-to-you/you-owe/due reminders. Client versions are frozen
-per form, uncertain protected money requests can retry the identical payload
-and request ID, and debt writes invalidate ledger-dependent queries while
-virtual savings never write the ledger.
-Build/lint passed (existing Vite large-chunk warning). Full regression
-407/407 passed, then final focused planning tests 15/15 passed (four added
-after full-run discovery, giving 411 distinct tests).
-**Next:** user runs the real-API browser walkthrough for M8 before closing
-M8 and starting M9.
-Independent M6/M7 visual/accessibility audits and M10 hosted recurring wake
-trigger remain follow-ups.
+**Latest state (session 39, 2026-12-27):** user confirmed hosted health
+and login after the Windows MachineKeySet + EphemeralKeySet fix. Live
+test site https://raqam.runasp.net/ and ten hosted migrations; both
+health endpoints Healthy. B007 resolved. M10 remains open: owner removes
+bootstrap email/password, disables debug, verifies signed-in session and
+DB key ring across restart, TOTP/recovery, dummy finance flows, native
+exports, free limits and backup/restore, awake-time scheduled work and
+Web Push. Keep real data off until acceptance. No charges or Docker.
+
+**Earlier state (session 33, 2026-12-27):** M0–M9 accepted; M10 in progress.
+User confirmed 309/309 local API tests including production security and
+certificate restart. Native Release package built and validated offline:
+`dist/raqam-native.zip` (43 MiB), paired `dist/raqam-release-schema.sql`
+(47 KiB, idempotent, Release snapshot matched, no DB accessed). Production
+shared runtimes require 10.0.16 or newer patched .NET 10; user installed
+both 10.0.16 runtimes and they were verified on Mac. Offline Release schema
+regeneration on patched runtime matched existing SQL. Standard EF command
+stalled in sandbox; real production startup remains pending. No Docker, fees, verification charges, card or paid
+domain. User confirmed 701/701 backend tests and clean direct/transitive audit on all six projects, and both provider accounts created. User now confirms both portals configured and all ten hosted migrations complete; supplied https://raqam.runasp.net/. No independent HTTPS result (sandbox DNS/web unavailable). Next: owner verifies valid HTTPS/runtime and Free plans, sets private environment config with direct VerifyFull PostgreSQL and protected key ring, uploads verified ZIP, removes bootstrap credentials, tests native smoke/restart/export/restore. No application deployment confirmed yet. Free sleep prevents guaranteed
+continuous notifications. See TASKS.md and docs/deployment.md.
+
+**Earlier state (session 25):** M0–M9 accepted by user. M9 reports/CSV/XLSX/PDF, notifications inbox/desktop/mobile bell, preferences, foreground and relevant mutation refresh complete. User confirmed 269/269 local API tests and 446/446 frontend tests, everything works. M10 opened; M9 archived in TASKS-M9.md. Production API Dockerfile, restricted build context, Vercel SPA routes and baseline headers, and aligned Microsoft .NET 10.0.16 packages/tool prepared (B005/D078). Installed runtime in this environment 10.0.13; patched NuGet packages not cached and DNS blocked, so user must install fixed supported runtime/SDK, restore and test. No deploy, no commit, no new migration. Runtime and native QuestPDF Linux/container smoke are user-side. Domain/cookie strategy, durable data-protection keys, reverse-proxy trust, hosting availability, backups and restore are outstanding. User asked about notifications with portal closed; current product is foreground in-app only; optional delivery decision requested, separate from M10 original scope. See TASKS.md and docs/deployment.md.
+
+**Latest direction (D080, 2026-12-27):** user requires no Docker and absolutely
+no fees or payment card even for signup/verification. Implemented native same-
+origin publish and production hardening: strict HTTPS/host/PG TLS, DB-backed
+certificate-encrypted DataProtection key ring, migration AddDataProtectionKeys,
+safe headers, cookies, proxy trust, liveness and bootstrap. Backend/test
+builds and frontend build/lint pass. Direct 21 checks (including HTTP security headers and model snapshot)
+passed; certificate restart check blocked by sandbox macOS keychain. User still
+must install supported runtime, apply migration, run tests, and native smoke.
+MonsterASP.NET Free is a no-card candidate but goes idle after 30 minutes;
+Render doesn't provide native .NET; Neon Free remains candidate. No continuous
+worker execution guarantee on sleeping free plans. No provider signup/deploy.
+
+**Latest user acceptance (2026-12-27):** 287/287 API tests passed after
+the test-only CSRF fixture correction, and user confirmed receiving a real
+Web Push notification with the portal closed. Local VAPID setup and migration
+completed. Runtime update to supported fixed .NET 10 patch is still outstanding.
+Next: M10 Part 2 production security/configuration (same-site HTTPS, explicit
+trusted proxy/host/CORS policy, persistent protected DataProtection keys,
+secret and health/log hardening), plus local container smoke, production hosting
+and backup/restore acceptance. Verify opt-out/sign-out and additional devices
+separately; these were not explicitly confirmed.
+
+**Session 26 update:** User approved Web Push and confirmed installed runtimes
+are still 10.0.13. Implemented opt-in subscriptions, durable per-alert/device
+delivery records, owner-scoped background evaluator, generic payload,
+notification-only service worker, browser preferences and sign-out revocation.
+AddWebPush migration scaffolded using cached EF dependencies; no migration
+applied. Frontend build/lint and 30 focused tests passed. Patched runtime and
+actual WebPush/EF package restore, full backend validation, real-device
+closed-tab acceptance and production hosting/data protection remain pending.
+See deployment section 5 and D079.
+
 Prior state: **as of 2026-11-30 (session 9):** M6 Parts 0 to 4 are complete (453 backend tests
 pass, user output); the next step is Part 5, the import screens. Older note: **state as of 2026-11-23 (session 8):** M0–M5 are complete (M4 and M5 closed on the user's confirmation; 251 backend and 354 frontend tests
 pass). M6 (CSV import) is in progress: decisions D056–D060 are recorded; the Domain model, `ImportService`, repository, tables and the

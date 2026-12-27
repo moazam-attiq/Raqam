@@ -21,16 +21,20 @@ public class BudgetService(
     TimeProvider clock)
 {
     /// <summary>One month's budgets, the overall budget first and then by category name.</summary>
-    public async Task<IReadOnlyList<BudgetResponse>> ListAsync(BudgetQuery query, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<BudgetResponse>> ListAsync(BudgetQuery query, CancellationToken cancellationToken) =>
+        ListForOwnerAsync(currentUser.UserId, query, cancellationToken);
+
+    // Trusted application-only evaluation (e.g. background notifications), never a client-supplied owner.
+    internal async Task<IReadOnlyList<BudgetResponse>> ListForOwnerAsync(Guid owner, BudgetQuery query, CancellationToken cancellationToken)
     {
-        var list = await budgets.ListAsync(currentUser.UserId, query.Year, query.Month, cancellationToken);
+        var list = await budgets.ListAsync(owner, query.Year, query.Month, cancellationToken);
         if (list.Count == 0)
         {
             return [];
         }
 
-        var allCategories = await categories.ListAsync(currentUser.UserId, true, null, cancellationToken);
-        var spent = await SpentAsync(list, query.Year, query.Month, allCategories, cancellationToken);
+        var allCategories = await categories.ListAsync(owner, true, null, cancellationToken);
+        var spent = await SpentAsync(owner, list, query.Year, query.Month, allCategories, cancellationToken);
         var names = allCategories.ToDictionary(c => c.Id, c => c.Name);
 
         return list
@@ -98,7 +102,7 @@ public class BudgetService(
     private async Task<BudgetResponse> RespondAsync(Budget budget, CancellationToken cancellationToken)
     {
         var allCategories = await categories.ListAsync(currentUser.UserId, true, null, cancellationToken);
-        var spent = await SpentAsync([budget], budget.Year, budget.Month, allCategories, cancellationToken);
+        var spent = await SpentAsync(currentUser.UserId, [budget], budget.Year, budget.Month, allCategories, cancellationToken);
         return budget.ToResponse(spent[budget.Id]);
     }
 
@@ -110,12 +114,12 @@ public class BudgetService(
     /// categories and accounts still count: the money was spent.
     /// </summary>
     private async Task<Dictionary<Guid, decimal>> SpentAsync(
-        IReadOnlyList<Budget> list, int year, int month, IReadOnlyList<Category> allCategories,
+        Guid owner, IReadOnlyList<Budget> list, int year, int month, IReadOnlyList<Category> allCategories,
         CancellationToken cancellationToken)
     {
         var from = new DateOnly(year, month, 1);
         var to = from.AddMonths(1).AddDays(-1);
-        var totals = await transactions.GetExpenseTotalsByCategoryAsync(currentUser.UserId, from, to, cancellationToken);
+        var totals = await transactions.GetExpenseTotalsByCategoryAsync(owner, from, to, cancellationToken);
 
         var result = new Dictionary<Guid, decimal>();
         foreach (var budget in list)

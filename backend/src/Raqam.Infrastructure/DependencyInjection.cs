@@ -11,6 +11,8 @@ using Raqam.Application.Debts;
 using Raqam.Application.SavingsGoals;
 using Raqam.Application.Common;
 using Raqam.Application.Imports;
+using Raqam.Application.Notifications;
+using Raqam.Application.PushNotifications;
 using Raqam.Application.RecurringTransactions;
 using Raqam.Application.Transactions;
 using Raqam.Infrastructure.Identity;
@@ -34,6 +36,8 @@ public static class DependencyInjection
         services.AddScoped<IBudgetRepository, BudgetRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IImportRepository, ImportRepository>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<IPushRepository, PushRepository>();
         services.AddScoped<IRecurringTransactionRepository, RecurringTransactionRepository>();
         services.AddScoped<IDebtRepository, DebtRepository>();
         services.AddScoped<ISavingsGoalRepository, SavingsGoalRepository>();

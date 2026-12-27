@@ -4,15 +4,11 @@ Raqam (رقم, "amount") is a personal finance and expense tracker: a single-use
 PKR-first web application for tracking accounts, income, expenses, transfers,
 budgets, and more.
 
-Status: M0–M7 are complete; the user confirmed the recurring walkthrough
-after 515 backend and 389 frontend tests passed. M8 (savings goals and debts)
-is in progress: user verified 392 domain and 185 API tests (577 total).
-Savings goal and debt management screens, protected ledger integration and
-dashboard summaries are implemented; local browser acceptance remains.
-Production recurring wake/trigger configuration is pending deployment.
+Status: M0–M9 complete; user confirmed 309 API tests and real closed-tab Web Push locally during M10. Native (no Docker) same-origin deployment and production security code are prepared, including PostgreSQL-backed certificate-protected keys. Native Release ZIP and idempotent schema generated and verified offline in `dist/`. Both local shared runtimes updated to 10.0.16; user confirmed 701/701 backend tests and a clean NuGet audit across all six projects plus both provider accounts created. Hosted test site https://raqam.runasp.net/ now returns Healthy on both health endpoints and owner login works (user-confirmed after Windows certificate import fix). Restart/session, native exports, notifications and backup/restore acceptance remain pending. Hosting must be strictly free and no-card; a sleeping backend cannot promise continuous background delivery. See [deployment runbook](docs/deployment.md).
 The app supports accounts, categories, income / expense / transfer transactions,
 budgets, recurring schedules, savings goals, lent/borrowed debt and repayments,
-dashboard analytics and CSV statement import, behind cookie authentication
+dashboard analytics, reports, CSV statement imports, CSV/Excel/PDF exports, and in-app
+notifications, behind cookie authentication
 and optional 2FA. See `.ai/ROADMAP.md`.
 
 - Specification: [docs/raqam-project-specification.md](docs/raqam-project-specification.md)
@@ -342,6 +338,61 @@ For testing, use the made-up files in [docs/samples](docs/samples/)
 with a disposable local account. The dates are in September 2025; adjust
 the Transactions and Dashboard periods to see them. Transfers are entered
 manually. The API flow and limits are described in [docs/architecture.md](docs/architecture.md).
+
+### Reports and file downloads
+
+Open **Reports** for cash flow, monthly summary, net savings trend, category
+or account breakdown, or monthly budget performance. Choose the period,
+account and category; cash flow also supports daily, weekly, monthly or yearly
+grouping. Budgets use a month and an optional expense category, across all
+accounts. Ordinary net is income minus expenses, not a balance change or
+virtual savings allocation. Transfers and debt movements are separate; overall
+and category budgets overlap and are not summed.
+
+Choose **CSV**, **Excel**, or **PDF** from the export format selector, then
+click the corresponding Download button. Reports exports the selected report; the Transactions page exports
+all matching filters and sort, the Account history button exports the entire
+account history (including archived accounts), and the Budgets page exports
+the selected month. Pagination does not limit the export. Transaction exports
+are capped at 10,000 records, XLSX exports at 10,000 rows, and PDF at 1,000
+rows; narrow filters or use CSV/Excel when the PDF limit is exceeded.
+
+Excel retains dates and monetary values in numeric cells when representable
+with Excel's 15-digit precision; larger values are kept as exact text. User
+text is never a formula. PDF uses a paginated, printable table and an embedded
+Arabic/Urdu fallback font. Use CSV/XLSX when a PDF cannot render characters
+outside the bundled font coverage.
+
+PDF requires QuestPDF 2026.9.2; the project owner confirmed Community License
+eligibility (see [license](https://www.questpdf.com/license/community.html)).
+After pulling this change, run `dotnet restore` and `dotnet test tests/Raqam.Api.Tests`
+from `backend`. Export formats themselves require no migration. Confirm native PDF generation on
+the selected native production host before deployment.
+
+### In-app notifications
+
+Apply the notification migration from `backend` if it has not already been
+applied (`dotnet ef database update --project src/Raqam.Infrastructure --startup-project src/Raqam.Api`).
+Sign in and open the bell in the header. The unread count, All/Unread filters,
+20-item history pages, individual read and mark-all actions use the server
+inbox. A link on each alert opens its related financial area (historical
+records may have changed since the message was created). Open Preferences to
+choose alerts and adjust warning/milestone percentages and reminder lead days.
+
+Notifications are checked on sign-in, foreground focus/reconnect, every 60
+seconds in the visible app, after successful relevant financial changes, or
+on manual Refresh. The server deduplicates events permanently per owner, so
+refreshing or reading an alert never creates a copy. Only currently observed
+financial states are evaluated; there is no historical backfill or email
+delivery. Existing notification history is not removed when preferences change.
+
+Opt-in Web Push (M10 extension): an enabled background server evaluates alerts
+for subscribed owners, queues new unread alerts durably and sends a generic
+browser notification. Enable it in Notification preferences on each device.
+Closing the portal tab does not unsubscribe; explicitly signing out attempts
+to revoke the current browser. The server must remain running; permission,
+browser/OS background settings, internet and provider delivery also matter.
+See [deployment and local Web Push setup](docs/deployment.md#5-web-push-opt-in).
 
 Scripts: `npm run build` (typecheck and production build), `npm run lint`,
 `npm test` (Vitest + Testing Library; the API is mocked at `fetch`),

@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { ArrowLeftRight, FileUp, HandCoins, LayoutDashboard, LogOut, Menu, PiggyBank, Repeat, ShieldCheck, Tags, Target, Wallet, X } from 'lucide-react'
+import { ArrowLeftRight, ChartColumn, FileUp, HandCoins, LayoutDashboard, LogOut, Menu, PiggyBank, Repeat, ShieldCheck, Tags, Target, Wallet, X } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import { cn } from '@/lib/cn'
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
 import { useSession, useSignOut } from '@/features/auth/session'
 import { Wordmark } from './Wordmark'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
+import { useNotificationInbox, useNotificationRefresh } from '@/features/notifications/notifications-api'
 import { useRecurringSchedules } from '@/features/recurring-transactions/recurring-api'
 
 const navigation = [
@@ -17,6 +19,7 @@ const navigation = [
   { to: '/budgets', label: 'Budgets', icon: PiggyBank, end: false },
   { to: '/savings-goals', label: 'Savings goals', icon: Target, end: false },
   { to: '/debts', label: 'Debts', icon: HandCoins, end: false },
+  { to: '/reports', label: 'Reports', icon: ChartColumn, end: false },
   { to: '/security', label: 'Security', icon: ShieldCheck, end: false },
 ]
 
@@ -75,6 +78,10 @@ export function AppShell() {
   useRecurringSchedules(true)
   const [menuOpen, setMenuOpen] = useState(false)
   const session = useSession()
+  const owner = session.data?.id ?? ''
+  const refresh = useNotificationRefresh(owner, true)
+  const notifications = useNotificationInbox(owner, false, 1, 1)
+  const notificationProps = { unreadCount: notifications.data?.unreadCount, unavailable: notifications.isError || refresh.isError }
 
   return (
     <div className="min-h-screen md:flex">
@@ -93,7 +100,8 @@ export function AppShell() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="hidden h-14 items-center justify-end gap-4 border-b border-line bg-surface px-10 md:flex">
+        <header className="hidden h-14 items-center justify-end gap-2 border-b border-line bg-surface px-4 md:flex lg:gap-4 lg:px-10">
+          <NotificationBell {...notificationProps} />
           <ThemeToggle />
           <span aria-hidden="true" className="h-5 w-px bg-line" />
           {session.data && (
@@ -105,19 +113,20 @@ export function AppShell() {
         </header>
 
         <header className="bg-side md:hidden">
-          <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-3">
             <Wordmark />
             <div className="flex items-center gap-2">
+              <NotificationBell variant="side" {...notificationProps} onNavigate={() => setMenuOpen(false)} />
               <ThemeToggle variant="side" />
               <button
                 type="button"
                 aria-expanded={menuOpen}
                 aria-controls="mobile-menu"
                 onClick={() => setMenuOpen((open) => !open)}
-                className="inline-flex items-center gap-2 rounded-lg border border-side-line px-3 py-1.5 text-sm font-medium text-side-fg focus-visible:outline-side-fg"
+                className="inline-flex items-center gap-2 rounded-lg border border-side-line p-2 text-sm font-medium text-side-fg focus-visible:outline-side-fg"
               >
                 {menuOpen ? <X className="size-4" aria-hidden="true" /> : <Menu className="size-4" aria-hidden="true" />}
-                {menuOpen ? 'Close' : 'Menu'}
+                <span className="sr-only sm:not-sr-only">{menuOpen ? 'Close' : 'Menu'}</span>
               </button>
             </div>
           </div>

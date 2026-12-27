@@ -1,3 +1,5 @@
+import { refreshNotificationsAfterChange } from '@/features/notifications/notifications-api'
+import { reportKeys } from '@/features/reports/report-keys'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
 
@@ -52,7 +54,10 @@ export function useBudgets(year: number, month: number) {
 /** One budget's progress follows its month's transactions, so every budget query is refetched on any change. */
 function useRefreshBudgets() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: budgetKeys.all })
+  return () => {
+    void refreshNotificationsAfterChange(queryClient)
+    return Promise.all([queryClient.invalidateQueries({ queryKey: budgetKeys.all }), queryClient.invalidateQueries({ queryKey: reportKeys.all })])
+  }
 }
 
 export function useCreateBudget() {

@@ -1,3 +1,5 @@
+import { refreshNotificationsAfterChange } from '@/features/notifications/notifications-api'
+import { reportKeys } from '@/features/reports/report-keys'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
 import { recurringKeys } from '@/features/recurring-transactions/recurring-keys'
@@ -159,10 +161,11 @@ export function useBatchAction(id: string) {
       ? importsApi.map(id, action.mapping)
       : action.kind === 'confirm' ? importsApi.confirm(id) : importsApi.cancel(id),
     onSuccess: async (batch, action) => {
+      if (action.kind === 'confirm') void refreshNotificationsAfterChange(client)
       await client.cancelQueries({ queryKey: importKeys.detail(id) })
       client.setQueryData(importKeys.detail(id), batch)
       const keys: readonly (readonly string[])[] = action.kind === 'confirm'
-        ? [importKeys.list, importKeys.rows(id), transactionKeys.all, accountKeys.all, budgetKeys.all, dashboardKeys.all, recurringKeys.all]
+        ? [importKeys.list, importKeys.rows(id), transactionKeys.all, accountKeys.all, budgetKeys.all, dashboardKeys.all, reportKeys.all, recurringKeys.all]
         : [importKeys.list, importKeys.rows(id)]
       await Promise.all(keys.map((queryKey) => client.invalidateQueries({ queryKey })))
     },

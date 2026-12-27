@@ -22,3 +22,10 @@ appsettings.*.local.json
 .vscode/
 .DS_Store
 *.log
+
+# Local Data Protection certificate/secrets
+*.pfx
+*.p12
+*.pem
+*.key
+secrets.json

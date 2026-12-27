@@ -190,7 +190,7 @@ does not duplicate occurrences; paused/cancelled schedules do not generate.
 
 _Status 2026-12-17 (session 16): closed after user confirmed everything works in the real-API walkthrough. The standard backend suite passed 515/515 and frontend suite 389/389; independent browser visual/accessibility checks remain a follow-up and production scheduled wake/trigger verification is deferred to M10._
 
-## [~] M8 — Savings goals and debts
+## [x] M8 — Savings goals and debts
 
 **Objective:** goals and lent/borrowed tracking without double counting.
 
@@ -201,9 +201,9 @@ calculations; relevant dashboard summaries.
 **Verification:** goal and debt balances are accurate; no double counting
 occurs; partial and full repayments work.
 
-_Status 2026-12-17 (session 18): local 392/392 domain and 185/185 API tests passed (577 total). Dedicated savings/debt screens and dashboard integration implemented; build/lint passed, full frontend regression 407/407 and final focused planning suite 15/15 (four added after full-run discovery). User browser walkthrough remains._
+_Status 2026-12-17 (session 18): local 392/392 domain and 185/185 API tests passed (577 total). Dedicated savings/debt screens and dashboard integration implemented; build/lint passed, full frontend regression 407/407 and final focused planning suite 15/15 (four added after full-run discovery). User subsequently confirmed everything works; the M8 commit is present (0dfeab8). Closed 2026-12-27._
 
-## [ ] M9 — Reports, exports, and notifications
+## [x] M9 — Reports, exports, and notifications
 
 **Objective:** reports that reconcile, exports that are safe.
 
@@ -214,14 +214,15 @@ tests.
 **Verification:** reports reconcile with source data; exports respect filters
 and owner boundaries; notifications are deduplicated.
 
-**Manual actions:** user reviews QuestPDF licensing before adoption.
+**Manual actions:** user confirmed QuestPDF Community License eligibility; restore and verify native rendering on Mac and Linux.
 
-## [ ] M10 — Deployment and production hardening
+_Closed 2026-12-27: user confirmed everything works; 269/269 API tests and 446/446 frontend tests passed. CSV/XLSX/PDF exports, notification inbox/badge/preferences and deduplication complete. Linux PDF smoke test remains M10. The original scope is in-app notifications only; user asked about receiving alerts while portal closed, and a delivery preference/approval was requested._
 
-**Objective:** production app on Vercel / Render / Neon with verified restore.
+## [~] M10 — Deployment and production hardening
 
-**Deliverables:** production Dockerfile; API on Render; Neon PostgreSQL;
-frontend on Vercel; secrets and CORS; health checks and logs; production
+**Objective:** native, same-origin HTTPS production app with verified restore, strictly zero cost and no payment card (D080).
+
+**Deliverables:** native combined React/API publish on a verified no-card free .NET host; TLS PostgreSQL; protected durable keys, security headers and host policy; health checks and logs; production
 migrations; backups; restore test; security and end-to-end tests; provider
 pricing and free-tier review. Deployment checklist in spec §9.7.
 
@@ -237,7 +238,18 @@ Action Rule.
 
 ## Current milestone
 
-**M8 — Savings goals and debts** (in progress; opened 2026-12-17, session 16).
-M0–M7 are complete (M7 accepted by user after 515 backend and 389 frontend tests).
-`TASKS.md` is the active checklist; M7 archived in `TASKS-M7.md`.
-Decisions D068–D070. User verified backend tests; dedicated frontend/dashboard implemented. Frontend regression passed; user real-API walkthrough next, then M9. Independent visual/contrast audit and hosted trigger are carried forward.
+**M10 — Deployment and production hardening** (opened 2026-12-27).
+M0–M9 accepted. User confirmed 287/287 API tests and real closed-tab Web Push
+locally. D080: owner requires no Docker, no fees (including verification), no
+card and no purchased domain. Native publish script, production secure
+same-origin configuration and protected PostgreSQL key repository implemented;
+new AddDataProtectionKeys migration scaffolded. Render free has no native .NET
+and sleeps; MonsterASP.NET Free is a candidate with 30-minute idle timeout,
+Neon Free is a database candidate; user confirmed both accounts created, actual Free plan/site/project still to be confirmed.
+Backend/test projects build, frontend build/lint pass; user confirmed
+309/309 API tests including security/certificate restart. Native portable
+Release ZIP and idempotent PostgreSQL schema generated/verified offline.
+Both shared runtimes now verified 10.0.16 locally (session 31).
+User confirmed 701/701 backend tests and no known vulnerable packages from NuGet audit in all six projects. Next: frontend regression/local migration confirmation, owner confirms free plans/quotas, creates isolated website/project, enables free HTTPS, isolated native
+startup, controlled migration and actual DB key persistence/restore. No continuous background delivery guarantee on
+sleeping free plans. See TASKS.md and docs/deployment.md.

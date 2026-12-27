@@ -1,3 +1,5 @@
+import { ExportDownloadButton } from '@/features/reports/ExportDownloadButton'
+import { transactionExport } from '@/features/reports/reports-api'
 import { Archive, ArrowLeft, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -201,8 +203,9 @@ function HistoryCard({ id }: { id: string }) {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex-wrap">
         <h2 className="text-sm font-semibold text-fg">History</h2>
+        <ExportDownloadButton request={transactionExport({ accountId: id })} disabled={!history.isSuccess || history.isFetching} />
       </CardHeader>
       {history.isPending ? (
         <CardBody role="status" aria-label="Loading history" className="space-y-3">

@@ -60,8 +60,11 @@ public class GlobalExceptionHandler(
         }
 
         // Log the real exception server-side; never leak it to the client in production.
-        logger.LogError(exception, "Unhandled exception processing {Method} {Path}",
-            httpContext.Request.Method, httpContext.Request.Path);
+        if (environment.IsDevelopment())
+            logger.LogError(exception, "Unhandled exception processing {Method} {Path}", httpContext.Request.Method, httpContext.Request.Path);
+        else
+            logger.LogError("Unhandled request exception {ExceptionType}; trace {TraceId}",
+                exception.GetType().Name, httpContext.TraceIdentifier);
 
         var problemDetails = new ProblemDetails
         {

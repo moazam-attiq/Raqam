@@ -1,3 +1,5 @@
+import { ExportDownloadButton } from '@/features/reports/ExportDownloadButton'
+import { transactionExport } from '@/features/reports/reports-api'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -92,10 +94,13 @@ export function TransactionsPage() {
         title="Transactions"
         description="Everything you have earned, spent or moved."
         actions={
-          <Button onClick={() => setForm({})} disabled={noAccounts}>
-            <Plus />
-            New transaction
-          </Button>
+          <>
+            <ExportDownloadButton request={transactionExport(filters)} disabled={Boolean(rangeError) || !transactions.isSuccess || transactions.isFetching} />
+            <Button onClick={() => setForm({})} disabled={noAccounts}>
+              <Plus />
+              New transaction
+            </Button>
+          </>
         }
       />
 

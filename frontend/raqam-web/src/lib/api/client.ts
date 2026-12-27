@@ -14,6 +14,7 @@ export interface RequestOptions {
   /** Set false for calls the API exempts from CSRF (sign-in and 2FA verification, D018). */
   csrf?: boolean
   signal?: AbortSignal
+  accept?: string
 }
 
 // ---- CSRF (D018) -----------------------------------------------------------------------
@@ -95,7 +96,7 @@ async function doFetch(input: string, init: RequestInit): Promise<Response> {
 
 async function execute(method: Method, path: string, options: RequestOptions, isRetry: boolean): Promise<Response> {
   const needsCsrf = method !== 'GET' && options.csrf !== false
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = { Accept: options.accept ?? 'application/json' }
   const multipart = options.body instanceof FormData
   if (options.body !== undefined && !multipart) {
     headers['Content-Type'] = 'application/json'
@@ -131,7 +132,20 @@ export async function apiRequest<T>(method: Method, path: string, options: Reque
   return (await readBody(response)) as T
 }
 
+/** Downloads use the same credentialed request and error mapping as JSON calls. */
+async function downloadFile(path: string, query: Record<string, QueryValue>, mediaType: string, formatLabel: string): Promise<Blob> {
+  const response = await execute('GET', path, { query, accept: mediaType }, false)
+  if (!response.ok) {
+    throw await toApiError(response)
+  }
+  if (response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== mediaType) {
+    throw new ApiError({ kind: 'unknown', status: response.status, message: `The server did not return ${formatLabel === 'Excel' ? 'an' : 'a'} ${formatLabel} file.` })
+  }
+  return response.blob()
+}
+
 export const api = {
+  downloadFile,
   get: <T>(path: string, query?: Record<string, QueryValue>, signal?: AbortSignal) =>
     apiRequest<T>('GET', path, { query, signal }),
   post: <T>(path: string, body?: unknown, options?: Omit<RequestOptions, 'body'>) =>

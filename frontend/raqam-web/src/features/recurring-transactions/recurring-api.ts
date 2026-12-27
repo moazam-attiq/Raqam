@@ -1,3 +1,5 @@
+import { refreshNotificationsAfterChange } from '@/features/notifications/notifications-api'
+import { reportKeys } from '@/features/reports/report-keys'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
@@ -68,6 +70,7 @@ function refreshLedger(client: QueryClient) {
     client.invalidateQueries({ queryKey: accountKeys.all }),
     client.invalidateQueries({ queryKey: budgetKeys.all }),
     client.invalidateQueries({ queryKey: dashboardKeys.all }),
+    client.invalidateQueries({ queryKey: reportKeys.all }),
   ])
 }
 
@@ -89,6 +92,7 @@ export function useRecurringSchedules(watch = false) {
       const next = await recurringApi.list()
       if (observedPosting(client.getQueryData<RecurringSchedule[]>(recurringKeys.all), next)) {
         void refreshLedger(client)
+        void refreshNotificationsAfterChange(client)
       }
       return next
     },
@@ -102,7 +106,10 @@ export function useSaveRecurring() {
   return useMutation({
     mutationFn: ({ input, schedule }: { input: RecurringInput; schedule?: RecurringSchedule }) =>
       schedule ? recurringApi.update(schedule.id, input, schedule.version) : recurringApi.create(input),
-    onSuccess: () => client.invalidateQueries({ queryKey: recurringKeys.all }),
+    onSuccess: () => {
+      void refreshNotificationsAfterChange(client)
+      return client.invalidateQueries({ queryKey: recurringKeys.all })
+    },
   })
 }
 
@@ -117,6 +124,7 @@ export function useRecurringCommand() {
       return null
     },
     onSuccess: async (result) => {
+      void refreshNotificationsAfterChange(client)
       await client.invalidateQueries({ queryKey: recurringKeys.all })
       if (result?.status === 'Generated' || result?.status === 'AlreadyResolved') await refreshLedger(client)
     },

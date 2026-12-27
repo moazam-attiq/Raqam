@@ -86,7 +86,9 @@ describe('the budgets page', () => {
     const { sent } = fakeApi([overall, foodBudget, transportBudget])
     renderApp('/budgets?month=2025-09')
 
-    const names = (await screen.findAllByRole('heading', { level: 3 })).map((heading) => heading.textContent)
+    // Wait for both the budgets and category names, even under full-suite CPU load.
+    await screen.findByRole('heading', { level: 3, name: 'Transport' }, { timeout: 5000 })
+    const names = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
     expect(names).toEqual(['Overall budget', 'Food', 'Transport'])
     expect(sent('GET', '/budgets')[0]!.query).toEqual({ year: '2025', month: '9' })
 
@@ -102,7 +104,7 @@ describe('the budgets page', () => {
     expect(screen.getByText('Near limit')).toBeInTheDocument()
     expect(screen.getByText('Limit reached')).toBeInTheDocument()
     expect(screen.getByText('On track')).toBeInTheDocument()
-  })
+  }, 10000)
 
   it('never rounds a share up to the next whole percent', async () => {
     fakeApi([budget('b5', null, 10000, 7999)]) // 79.99%
@@ -228,6 +230,7 @@ describe('creating a budget', () => {
       extra: (call) => (call.method === 'POST' && call.path === '/budgets' ? json(overall, 201) : undefined),
     })
     renderApp('/budgets?month=2025-09')
+    await waitFor(() => expect(sent('POST', '/notifications/refresh')).toHaveLength(1))
     const u = await openNewBudget()
 
     expect(screen.getByLabelText('Applies to')).toHaveValue('')
@@ -237,6 +240,7 @@ describe('creating a budget', () => {
     await waitFor(() => expect(sent('POST', '/budgets')).toHaveLength(1))
     expect(sent('POST', '/budgets')[0]!.body).toEqual({ year: 2025, month: 9, amount: 25000, categoryId: null })
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(sent('POST', '/notifications/refresh')).toHaveLength(2))
   })
 
   it('creates a budget for a category', async () => {

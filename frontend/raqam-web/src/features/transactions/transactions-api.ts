@@ -1,3 +1,5 @@
+import { refreshNotificationsAfterChange } from '@/features/notifications/notifications-api'
+import { reportKeys } from '@/features/reports/report-keys'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
 import { recurringKeys } from '@/features/recurring-transactions/recurring-keys'
@@ -86,11 +88,13 @@ export function useTransactions(filters: TransactionFilters, { enabled = true, p
 function useRefreshLedger() {
   const queryClient = useQueryClient()
   return async () => {
+    void refreshNotificationsAfterChange(queryClient)
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
       queryClient.invalidateQueries({ queryKey: accountKeys.all }),
       queryClient.invalidateQueries({ queryKey: budgetKeys.all }),
       queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
+      queryClient.invalidateQueries({ queryKey: reportKeys.all }),
       queryClient.invalidateQueries({ queryKey: recurringKeys.all }),
     ])
   }

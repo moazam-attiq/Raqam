@@ -16,6 +16,9 @@ import { SavingsGoalDetailPage } from '@/features/savings-goals/SavingsGoalDetai
 import { DebtsPage } from '@/features/debts/DebtsPage'
 import { DebtDetailPage } from '@/features/debts/DebtDetailPage'
 import { SecurityPage } from '@/features/security/SecurityPage'
+import { ReportsPage } from '@/features/reports/ReportsPage'
+import { NotificationsPage } from '@/features/notifications/NotificationsPage'
+import { NotificationPreferencesPage } from '@/features/notifications/NotificationPreferencesPage'
 import { TransactionsPage } from '@/features/transactions/TransactionsPage'
 
 export default function App() {
@@ -37,6 +40,9 @@ export default function App() {
           <Route path="savings-goals/:id" element={<SavingsGoalDetailPage />} />
           <Route path="debts" element={<DebtsPage />} />
           <Route path="debts/:id" element={<DebtDetailPage />} />
+          <Route path="reports" element={<ReportsPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="notifications/preferences" element={<NotificationPreferencesPage />} />
           <Route path="security" element={<SecurityPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

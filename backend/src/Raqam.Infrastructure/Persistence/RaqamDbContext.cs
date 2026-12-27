@@ -7,15 +7,23 @@ using Raqam.Domain.Categories;
 using Raqam.Domain.Debts;
 using Raqam.Domain.SavingsGoals;
 using Raqam.Domain.Imports;
+using Raqam.Domain.Notifications;
+using Raqam.Domain.PushNotifications;
 using Raqam.Domain.RecurringTransactions;
 using Raqam.Domain.Transactions;
 using Raqam.Infrastructure.Identity;
+using Raqam.Infrastructure.Persistence.Security;
 
 namespace Raqam.Infrastructure.Persistence;
 
 public class RaqamDbContext(DbContextOptions<RaqamDbContext> options)
     : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
+    public DbSet<DataProtectionKeyRecord> DataProtectionKeys => Set<DataProtectionKeyRecord>();
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+    public DbSet<PushDelivery> PushDeliveries => Set<PushDelivery>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Transaction> Transactions => Set<Transaction>();

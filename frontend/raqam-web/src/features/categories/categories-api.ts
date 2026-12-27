@@ -1,3 +1,4 @@
+import { reportKeys } from '@/features/reports/report-keys'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
 import { recurringKeys } from '@/features/recurring-transactions/recurring-keys'
@@ -80,6 +81,7 @@ function useRefreshCategories() {
   return () => Promise.all([
     queryClient.invalidateQueries({ queryKey: categoryKeys.all }),
     queryClient.invalidateQueries({ queryKey: recurringKeys.all }),
+    queryClient.invalidateQueries({ queryKey: reportKeys.all }),
   ])
 }
 

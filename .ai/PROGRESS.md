@@ -3,6 +3,420 @@
 Reverse chronological. Record what actually happened; never rewrite earlier
 entries.
 
+## 2026-12-27 — Session 41: No-card scheduling feasibility research
+
+User asked whether the hosted portal can remain alive around the clock
+for free. Provider Free has 30 minute idle stop, AlwaysRunning and planned
+tasks Premium-only; fair-use terms require shared resource limits. Neon
+Free current 100 CU-hours/project/month, minimum default 0.25 CU, idle
+scale-to-zero after five minutes. Keeping database active at minimum
+0.25 CU for 24*30 hours uses ~180 CU-hours, so continuous worker polling
+is not a viable guarantee. Candidate: Cloudflare Workers Free cron
+trigger (advertises no card), call a narrowly authenticated actual
+one-shot job (not public bypass/health pings) every 30–60 minutes if and
+only if MonsterASP.NET confirms such external business-job scheduling
+permitted on Free; avoid continuous hosted loops in that mode, preserve
+idempotency/secure credentials, monitor Neon usage and no reliability
+guarantee. Alternative: dedicated worker on already-running trusted
+machine, or unverified separate free worker provider; needs uptime and
+privacy/limit verification. No implementation, signup, scheduling or
+deployment yet; owner approval/host confirmation required.
+
+## 2026-12-27 — Session 40: Hosted smoke accepted; enable background workers
+
+Owner confirms all requested Steps 1–4 done and working: debug/temporary
+bootstrap removed, restart/login persistence, Neon row-count check, TOTP
+and dummy financial flows including PDF/XLSX. Exact row counts and
+individual outputs not shared, so aggregate owner acceptance only.
+Owner requested hosted Web Push and recurring posting. Both workers already
+published, no migration, ZIP or paid scheduler required. Verified config
+keys, VAPID generator and option validation. Guide: generate one stable
+distinct VAPID pair in owner private local file, copy values directly into
+host private environment settings; set WebPush Enabled before WorkerEnabled,
+enable recurrence separately, 60s initial test intervals. Device opt-in,
+new unread budget-limit alert created after opt-in on another browser while
+subscribed tab closed; no replay. Due-today dummy recurrence auto posts
+once; pause test schedule. Free host idle 30 min, planned tasks premium,
+Neon free compute/egress quotas; awake-time best effort only, no keepalive
+or paid upgrades. Missed past occurrences require explicit Post/Skip
+review, not automatic backfill. Owner changes/verification pending; no
+hosted settings, secrets, migration or real-data operations by AI.
+
+## 2026-12-27 — Session 39: First hosted launch accepted
+
+User confirmed uploading Windows certificate fix and restarting.
+https://raqam.runasp.net/health/live and /health both returned Healthy;
+https://raqam.runasp.net/sign-in rendered login and user signed in
+successfully. This verifies managed startup, certificate import and
+startup-protected DB key ring, configured TLS connection and readiness
+from owner evidence; not independent external verification. B007 initial
+500.30 resolved. Owner next disables temporary ASP.NET Core debug logging,
+sets SeedUser__BootstrapEnabled=false, removes seed email/password,
+restarts while signed in and confirms session survives; check only key
+and owner row counts in Neon (no XML or credentials). Enable 2FA, save
+recovery codes offline, smoke dummy financial flows, test PDF/XLSX and
+memory. Push/recurrence remain off until explicit awake-time policy and
+host smoke; backup/restore on isolated database before using real data.
+M10 remains open; no cloud edits or new charges by AI.
+Local frontend full Vitest run: 447/448 passed, one long CSV import
+scenario timed out at 5000ms (103.96s total). Exact failed case rerun
+in isolation at unchanged timeout passed (6.50s process, 1 test). All
+448 tests passed across the two runs, not one clean full run. No test
+or application changes. Re-run full suite when convenient.
+
+## 2026-12-27 — Session 38: Windows shared-host certificate import fix
+
+Owner reported actual hosted failure CryptographicException HRESULT
+0x80070002, 3419 decoded bytes; local PFX 3419 bytes, earlier saved Base64
+and password comparisons matched. Provider documentation explicitly
+recommends MachineKeySet | EphemeralKeySet for PFX imports on shared
+Windows hosting without a loaded user profile (Free plan). Implemented
+Windows-only combination, maintaining ephemeral semantics and encrypted
+DB-backed key storage, other OS flags unchanged. Added platform flag
+tests. API test build succeeded (0 errors/warnings), 32 isolated
+security/model checks passed; restart with actual certificate deferred
+because sandbox macOS keychain. Full native Release ZIP verified.
+Generated `dist/raqam-windows-certificate-fix.zip` with only latest API
+DLL; owner replaces DLL/restarts, preserves existing PFX, password,
+variables and database. Actual hosted fix remains unconfirmed; if still
+fails, check new log and provider's private-file PFX guidance without
+exposing keys or paying for a user profile. No migrations/deployment
+or secret handling performed by AI.
+
+## 2026-12-27 — Session 37: Certificate-import diagnostics hotfix
+
+User confirmed local PFX export password valid, repasted both values but
+same startup error. Independently owner ran clipboard comparisons and
+confirmed saved hosted Base64 MATCH and saved password PASSWORD_MATCH.
+This rules out mismatch of saved values, but not platform delivery or
+Windows import/key access. Improved sanitized KeyProtection diagnostics:
+malformed Base64, PKCS12 import exception type/HRESULT/decoded byte count,
+RSA key accessibility/strength and validity; no secret, raw native
+exception or path printed. Added optional strictly consecutive numbered
+Base64 parts as compatibility fallback only, not needed yet because
+saved Base64 matches. Same private key and strict security requirements;
+no schema/config/credential changes. Updated release verifier and added
+owner clipboard helper for optional parts. Test build success (0 warnings,
+0 errors); 29 offline security/model checks passed, actual certificate
+restart cases still need user execution (sandbox macOS keychain limit).
+Full native publish/ZIP integrity checks passed; 72 KiB
+`dist/raqam-certificate-hotfix.zip` contains only updated Raqam.Api.dll
+to avoid replacing private hosting configuration. Owner applies only hotfix,
+captures fresh startup diagnostics with debug temporarily enabled. No
+deployment, secret access or actual DB changes by AI.
+
+## 2026-12-27 — Session 36: Hosted PFX certificate import failure
+
+User supplied stdout exception from KeyProtection.Configure: "Data
+Protection requires a usable, valid RSA certificate with its private key."
+The application has reached managed startup and passed earlier runtime
+and connection configuration parsing (not actual DB connectivity). This
+error covers invalid/truncated Base64, wrong PFX export password, import
+failure, absent RSA private key, insufficient RSA size or validity dates.
+Owner should validate existing PFX locally using openssl without exposing
+keys, then repaste Base64 (enter environment-variable name before copying
+certificate value), use the verified export password without literal
+quotes, restart and recheck. If still failing, compare saved Base64 exactly
+and consider sanitized certificate-import diagnostics. Preserve same key
+pair and DB key ring. No hosted or local secret inspected/changed.
+
+## 2026-12-27 — Session 35: Generic CoreCLR startup event
+
+User supplied IIS event "CLR worker thread exited prematurely" under site
+root. This event alone does not identify cause. Verified Release DLL is
+IL-only (no 32-bit-required or preferred flags), framework-dependent
+in-process, shared runtime requirements both 10.0.16. Obtain actual stdout
+exception from host ASP.NET Core debug tab; if empty, inspect adjacent
+events and confirm 64-bit host/runtime with provider. Do not republish or
+weaken production gates before diagnosis.
+
+## 2026-12-27 — Session 34: Hosted startup error 500.30
+
+User supplied screenshots showing IIS HTTP 500.30 for root, /health and
+/health/live after attempting native deployment. This is a startup failure,
+not an individual endpoint issue. Actual exception unknown; no evidence
+to change code/config or weaken fail-closed settings yet. Reviewed startup
+paths: runtime/host/origin, VerifyFull connection, PFX import, DB-backed
+key initialization, owner seed/password and hosted dependency availability.
+Official host diagnostic path: Websites → site → Logs → Event logs →
+latest Application Error; if needed ASP.NET Core debug → Enabled →
+Restart application & reload log. Disable immediately after capturing,
+redact any credentials, keep Production and existing cert. No remote
+configuration or DB changes made. Wait for sanitized startup exception.
+
+## 2026-12-27 — Session 33: Hosted schema applied, deployment guidance
+
+User reports both portals configured, all ten migrations done, public
+site https://raqam.runasp.net/. Independently attempted HTTPS verification;
+web retrieval unavailable and sandbox curl could not resolve host, so no
+claim of successful HTTPS or runtime/startup. ZIP integrity and offline
+package verifier passed again. Reviewed code: direct Npgsql endpoint and
+VerifyFull TLS, exact HTTPS origin/AllowedHosts, x64 patched .NET host, stable
+Raqam-Smoke app name and encrypted DB-backed Data Protection (PFX locally
+generated by owner), one-time seed with 12+ character password, workers off
+until acceptance. Guided private Scripting environment configuration, ZIP
+upload/extract to host /wwwroot, liveness/readiness/login, remove bootstrap
+credentials, restart/key-ring check, dummy data only. No provider changes,
+secrets, real data, deployment or charges performed by AI.
+
+## 2026-12-27 — Session 32: Backend regression/audit accepted; portal setup
+
+User confirmed 701/701 backend solution tests passed, zero skipped or
+failed; NuGet audit (direct and transitive, NuGet.org) reports no vulnerable
+packages in all six projects. User confirmed both hosting accounts created.
+No project/site, actual Free plan, hosted secrets or deployment yet
+confirmed. Official portal docs verified: MonsterASP Free website creation
+uses EU region, modern .NET scripting with x64 selected for native PDF,
+support-activated free HTTPS after nonempty site content, private Scripting
+environment variables, ZIP extraction to hosting /wwwroot (publish root).
+Recommend truthful non-sensitive staging page and free HTTPS ticket before
+app deployment. Create isolated Neon project in closest EU region, Postgres
+only; use direct endpoint (session advisory locks) and VerifyFull TLS.
+Owner applies existing idempotent SQL only to empty smoke DB, expects ten
+migration history rows. User performs all cloud writes; no payment or
+real financial data. Actual host runtime, memory, HTTPS, exports, keys,
+backup/restore and final frontend regression remain pending.
+
+## 2026-12-27 — Session 31: Patched shared runtimes confirmed
+
+User installed Microsoft.NETCore.App and Microsoft.AspNetCore.App 10.0.16
+side-by-side with 10.0.13. Verified directly on Mac; SDK 10.0.402 and local
+EF tool 10.0.16. The standard EF schema command stalled in sandbox and was
+cancelled; offline Release EF harness regenerated identical idempotent
+SQL on actual patched runtime and package verification passed again.
+No actual DB access, hosted changes or app startup. Next: local migration
+confirmation, full regressions and dependency audit; owner-confirmed
+zero-card free candidate signup and isolated test setup.
+
+## 2026-12-27 — Session 30: Native release package and schema
+
+User confirmed **309/309 API tests passed**, including the new production
+security/certificate restart tests, no errors/skips. Shared runtime still
+last verified at 10.0.13. Native Release publish from restored dependencies
+succeeded: portable framework-dependent DLL, both shared runtimes require
+10.0.16, workstation GC for constrained hosts, IIS web.config, Windows x64
+QuestPDF native assets, compiled same-origin frontend and service worker.
+Offline package verifier checked required files, runtime pin, defaults and
+absence of development/known secret files. ZIP integrity passed; output
+`dist/raqam-native.zip` (43 MiB) plus extracted folder. Frontend build had the
+existing large chunk advisory. Added repeatable idempotent schema generator;
+standard Release EF command was blocked by missing 10.0.16 runtime, so
+generated `dist/raqam-release-schema.sql` (47 KiB) offline using the actual
+Release migration assembly, and verified no pending model changes. No DB
+connection, migration application or production startup. All dist artifacts
+are ignored by git. Next: owner upgrades runtime and verifies fully free
+candidate account/site/database signup; isolated native smoke, app settings,
+controlled migration, bootstrap, restart/key persistence, export memory and
+backup/restore. No deployment, account, payment or commit performed.
+
+## 2026-12-27 — Session 29: Native production security (D080)
+
+User requested no Docker, zero cost, no payment card even for verification.
+Removed generated Docker files; native publish stages same-origin SPA/API.
+Implemented TLS/host/runtime startup checks, secure cookies, trusted peer
+forwarding, CSP/no-store and cross-site unsafe guard, public liveness, reduced
+error secrets and explicit bootstrap. Added protected DB key ring and generated
+AddDataProtectionKeys EF migration. Backend/test project builds succeeded
+with zero warnings; frontend build and lint succeeded (existing chunk advisory).
+Direct pure checks, HTTP security-header test and EF snapshot passed 21; certificate restart failed due to
+sandbox macOS temporary keychain restriction; adjusted macOS PFX import flags,
+user test required. No migration applied, publish/deploy or account created.
+Research: free MonsterASP.NET native .NET/no card candidate but 30-minute idle;
+Render no native .NET; Neon no-card free candidate. User must update runtime,
+apply local migration, run full regression, native smoke, then approve verified
+free signup and operational tradeoffs.
+
+## 2026-12-27 — Session 28: Closed-portal push local acceptance
+
+User confirmed the corrected API suite passed all 287 cases and a real Web
+Push notification was received with the portal tab closed. Local migration,
+package restore, VAPID configuration and opt-in delivery are accepted. Runtime
+upgrade still outstanding (10.0.13 previously reported); production security,
+hosting, persistent keys, container/PDF smoke test, backup/restore and
+production delivery acceptance remain pending. Opt-out/sign-out and other
+device/browser behavior not separately user-confirmed. Next: M10 Part 2.
+
+## 2026-12-27 — Session 27: Web Push CSRF fixture correction
+
+User reported 284/287 API tests passed: three push CSRF cases returned
+415 Unsupported Media Type because the test posted a null body to JSON
+endpoints. Separated the push cases and supplied valid synthetic subscription
+JSON (including generated client keys for subscribe). Assert both HTTP 400
+and the explicit CSRF rejection message; no production code/security policy
+changed. Local focused verification required; sandbox MSBuild pipe denied.
+User has restored the new NuGet package and still reports runtime 10.0.13.
+Closed-portal live delivery acceptance and runtime patch remain pending.
+
+## 2026-12-27 — Session 26: M10 Web Push extension
+
+User approved Web Push; local runtime output remains .NET/ASP.NET 10.0.13.
+Implemented subscription encryption/ownership, durable deliveries, bounded
+retry, evaluator refactor, advisory lock, permission and device opt-out,
+generic push worker/service worker, and manifest. EF scaffolded AddWebPush
+using existing cached EF assemblies; offline snapshot comparison and generated VAPID key validation passed. Frontend production build/lint and
+30 focused tests passed. New backend tests added, not executed against
+actual package/runtime due to restore blocker. No real push, deployment,
+migration application or commit. User must upgrade runtime, restore and test,
+apply local migration, privately configure VAPID keys, and verify real-device
+delivery; reliable hosting and persistent protected key ring pending.
+
+## 2026-12-27 — Session 25: M9 accepted, M10 packaging/security opened
+
+User confirmed all 446 frontend tests passed and everything works (prior
+269/269 API pass). Closed M9 and archived its checklist. User asked whether
+alerts arrive with portal closed; existing in-app notifications do not,
+optional delivery scope/approval requested.
+
+Part 1: aligned 10.0.16 Microsoft packages/EF tool + patched runtime image
+for B005; non-root multi-stage API Dockerfile, restricted build context,
+Render PORT binding, Vercel SPA rewrite and baseline headers; routine EF SQL
+command logging disabled in Production and seed email omitted. JSON/XML
+parse and diff checks passed. NuGet DNS failed and updated packages not
+cached; installed runtimes 10.0.13, user must update and validate. Container
+not built; no hosted accounts, migration, deployment or commit made.
+Next: patched runtime/test validation then production domain/cookie, proxy/
+key protection, hosting choices, backup and scheduler.
+
+## 2026-12-27 — Session 24: M9 notification frontend
+
+User confirmed full local API suite: 269/269 passed, no failures or skips,
+10 build warnings, after the test-only CSRF fixture correction.
+Implemented desktop/mobile notification bell and owner-scoped count,
+paginated history with URL All/Unread filter and read-one/read-all, related
+links, loading/error/empty states and manual refresh. Full-profile preference
+form loads server defaults/existing settings, validates ranges and saves or
+discards changes. Shell refreshes once on mount and on focus/reconnect, every
+60s while visible, and after relevant successful financial changes/preferences.
+No financial writes from notifications; mutations are not delayed by alert
+generation. Mobile header wraps and menu closes on bell navigation.
+
+Verification: initial focused 28/28 tests passed after fixing discard/reset;
+final build and lint green, existing Vite large-bundle advisory. Full
+regression 418/446 passed (28 failures, timed-out tests or DOM waits).
+A single-worker rerun of failures hit more wait errors and was cancelled under
+extreme host load (uptime 1-minute load average 128). Final notification suite
+and budget-mutation assertion passed 12/12 with one worker and extended test-only
+waits; no production behavior or existing assertions relaxed. Clean full
+regression remains pending user-side. No commit or deployment.
+
+**Next:** complete full regression, user live notification and XLSX/PDF
+walkthrough, close M9, then M10.
+
+## 2026-12-27 — Session 23: M9 CSRF test isolation
+
+User ran the migrated API suite: 266/269 passed. The three failures
+were HTTP 429 at login in CSRF test setup (notification read-all and two
+logout cases), before the actual CSRF assertions. The new notification
+CSRF cases took the class beyond the default per-IP five-logins/minute
+limit on its shared TestServer. Changed CsrfTests to use the existing
+ApiFactory (same test-only override as other login-heavy integration
+fixtures); RateLimitingTests continues to use TestHostFactory and the
+production default. No API policy, CSRF filter, database or app changes.
+
+Verification: focused `dotnet test` compiled the API test assembly, then
+VSTest aborted before execution because sandbox loopback socket bind is
+not permitted. User-side verification required.
+
+**Next:** rerun focused CSRF/rate-limit suite, then full API suite before
+notification frontend. No commit made.
+
+## 2026-12-27 — Session 22: M9 Part 3 notification backend
+
+User ran local API suite: 238/238 passed, zero failures or skips. QuestPDF
+restore and native integration tests succeeded. Build had ten warnings;
+Excel/PDF live file inspection remains pending.
+
+Implemented D077 persisted owner-scoped notifications and preferences,
+explicit CSRF-protected refresh, Pakistan-calendar observed state, budget
+warning and limit, recurring due soon, debt due/overdue, and savings
+milestone/completion. Stable owner/event uniqueness prevents duplicates
+under concurrent refreshes. Read history is idempotent and independent of
+future preferences. Added API, authorization, CSRF and offline model tests.
+EF design services scaffolded AddNotifications offline (two new tables only);
+no database update performed. No UI or background scheduler added yet.
+
+NuGet audit found existing ASP.NET Core Identity 10.0.14 moderate/high
+severity advisories, recorded as B005 pre-production blocker. No advisory
+suppression or unrelated dependency upgrade.
+
+Verification: corrected ambiguous test validator calls; final API test
+project build passed with 0 errors and 5 existing audit warnings. In-process
+16 pure notification cases and EF migration/model match passed (17/17);
+not a standard VSTest run or real database integration verification.
+
+**Next:** user applies migration and runs API suite, then implement inbox,
+badge and preferences UI. No commit made.
+
+## 2026-12-27 — Session 21: M9 Part 1 accepted; Excel and PDF
+
+User confirmed the reports/CSV walkthrough and asked to start Part 2.
+Implemented dependency-free bounded Excel OOXML writer with typed dates
+and money, exact-text fallback for large money, inline strings, formula
+protection, freeze/filter headers, no external relationships. User explicitly
+confirmed Community License review and eligibility; pinned QuestPDF
+2026.9.2, added PDF writer with page numbers, repeating tables, A4/A3
+landscape, 1,000-row cap, and bundled OFL-licensed Arabic/Urdu fallback.
+Both formats use the same owner-scoped export data, with no schema change.
+UI selects CSV/Excel/PDF across all four download locations; response MIME
+checked and existing credentials/session/filters preserved.
+
+Verification: 34 pure report/CSV/XLSX cases directly compiled with cached
+references and invoked in-process. Independent ZIP and XML inspection
+passed. This is not the full API suite. The earlier MSBuild command stalled
+and was cancelled; QuestPDF is not in the cache and NuGet DNS is unavailable,
+so the new full solution build/native PDF render was not executed here.
+Frontend production build and lint passed (existing bundle-size advisory),
+67 affected tests before PDF, final 21 export-focused tests after PDF.
+Full frontend suite 431/433 passed (158.78s); two pre-existing import tests
+timed out (5s, 15s). Unchanged imports file rerun in isolation: 10/10 passed
+(15.06s). All 433 distinct frontend cases passed across runs. User needs local restore and API tests, then
+real Excel/PDF walkthrough. D075/D076 document choices and limits.
+
+**Next:** run `dotnet restore` then `dotnet test tests/Raqam.Api.Tests`
+from backend, inspect all formats; persistent notifications after acceptance.
+No commit made.
+
+## 2026-12-27 — Session 20: M9 reports UI and CSV actions
+
+User supplied standard local API run: 210/210 passed, no failures or skips
+(392 domain tests passed in M8, not rerun in this session). Implemented
+`/reports` and navigation, all six report types, date/account/category filters,
+cash-flow grouping, separate monthly budget filters, ordinary net versus
+separate other ledger movement, inline comparisons and client-side period
+pagination. Shared CSV action on reports, filtered transactions, account
+history and budgets; Blob download via the credentialed API client, no
+pagination in export queries, 401/failed/non-CSV handling. All associated
+ledger, budget, account and category mutations invalidate reports. D074
+records page-local filters and no new dependencies.
+
+Production build and lint passed (existing Vite large-chunk advisory).
+46/46 focused and dashboard/routing regression cases pass. First complete
+frontend run: 422/423 passed; one existing Budgets test timed out waiting
+for its level-three headings. The test now explicitly waits for the loaded
+category name with scoped timeout, retaining all assertions. Budgets and
+Reports rerun: 40/40 passed. Final full rerun: **423/423 passed** across
+30 files (105.41 seconds).
+
+**Next:** live reports and CSV walkthrough with user data, then XLSX/PDF
+(QuestPDF licensing decision) and persistent notifications. No migration
+or commit in this session.
+
+## 2026-12-27 — Session 19: M8 accepted; M9 report and CSV backend
+
+M8 accepted by user ("yeah everything works"), committed as 0dfeab8.
+Archived checklist, opened M9 and recorded D072–D073. Implemented
+authenticated bounded ledger reports with ordinary totals/net, separate debt
+and transfer classifications, calendar buckets, category/account breakdown,
+and existing monthly budget math. Shared transaction search/filter/sort
+query for bounded CSV data, account-filter signed movement, report export
+using the same service, no-store download response, safe UTF-8 CSV renderer
+with formula-injection protection and typed money. No migrations, package
+installs or frontend edits. Build 0 warnings/errors, 16 pure cases passed
+in direct invocation; standard VSTest aborted because socket bind denied.
+Five real database/API integration and four auth cases compile but are not
+executed. User runs updated API suite locally; reports/downloading UI,
+XLSX/PDF (license decision) and persistent notifications remain.
+
 ## 2026-12-17 — Session 18: M8 backend verified and frontend implemented
 
 User pasted standard local runs: 392/392 Domain and 185/185 API tests passed

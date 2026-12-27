@@ -1,3 +1,4 @@
+using Raqam.Application.Reports;
 using Microsoft.EntityFrameworkCore;
 using Raqam.Application.Transactions;
 using Raqam.Domain.Transactions;
@@ -11,6 +12,17 @@ public class TransactionRepository(RaqamDbContext db) : ITransactionRepository
 
     public async Task<TransactionPage> SearchAsync(
         Guid userId, TransactionQuery filter, CancellationToken cancellationToken)
+    {
+        var query = Filter(userId, filter);
+        var totalCount = await query.CountAsync(cancellationToken);
+        var items = await Order(query, filter.Sort)
+            .Skip((filter.Page - 1) * filter.PageSize)
+            .Take(filter.PageSize)
+            .ToListAsync(cancellationToken);
+        return new TransactionPage(items, totalCount);
+    }
+
+    private IQueryable<Transaction> Filter(Guid userId, TransactionQuery filter)
     {
         var query = db.Transactions.AsNoTracking().Where(t => t.UserId == userId);
 
@@ -49,10 +61,13 @@ public class TransactionRepository(RaqamDbContext db) : ITransactionRepository
                 (t.Merchant != null && EF.Functions.ILike(t.Merchant, pattern, "\\")));
         }
 
-        var totalCount = await query.CountAsync(cancellationToken);
+        return query;
+    }
 
+    private static IOrderedQueryable<Transaction> Order(IQueryable<Transaction> query, TransactionSort? sort)
+    {
         // The final Id tie-break keeps paging stable when sort keys are equal.
-        var ordered = filter.Sort switch
+        var ordered = sort switch
         {
             TransactionSort.DateAsc => query.OrderBy(t => t.TransactionDate).ThenBy(t => t.CreatedAtUtc),
             TransactionSort.AmountDesc => query.OrderByDescending(t => t.Amount).ThenByDescending(t => t.TransactionDate),
@@ -60,14 +75,27 @@ public class TransactionRepository(RaqamDbContext db) : ITransactionRepository
             _ => query.OrderByDescending(t => t.TransactionDate).ThenByDescending(t => t.CreatedAtUtc),
         };
 
-        var items = await ordered
-            .ThenBy(t => t.Id)
-            .Skip((filter.Page - 1) * filter.PageSize)
-            .Take(filter.PageSize)
+        return ordered.ThenBy(t => t.Id);
+    }
+
+    public async Task<IReadOnlyList<DailyLedgerTotal>> GetDailyLedgerTotalsAsync(Guid userId, TransactionQuery filter, CancellationToken cancellationToken) =>
+        await Filter(userId, filter).GroupBy(t => new { t.TransactionDate, t.Type })
+            .Select(g => new DailyLedgerTotal(g.Key.TransactionDate, g.Key.Type, g.Sum(t => t.Amount), g.Count()))
             .ToListAsync(cancellationToken);
 
-        return new TransactionPage(items, totalCount);
+    public async Task<IReadOnlyList<LedgerBreakdownTotal>> GetLedgerBreakdownAsync(Guid userId, TransactionQuery filter, BreakdownDimension dimension, CancellationToken cancellationToken)
+    {
+        var ordinary = Filter(userId, filter).Where(t => t.Type == TransactionType.Income || t.Type == TransactionType.Expense);
+        // The source account is the only account on an ordinary income or expense.
+        return dimension == BreakdownDimension.Category
+            ? await ordinary.GroupBy(t => new { Id = t.CategoryId!.Value, t.Type })
+                .Select(g => new LedgerBreakdownTotal(g.Key.Id, g.Key.Type, g.Sum(t => t.Amount))).ToListAsync(cancellationToken)
+            : await ordinary.GroupBy(t => new { Id = t.SourceAccountId, t.Type })
+                .Select(g => new LedgerBreakdownTotal(g.Key.Id, g.Key.Type, g.Sum(t => t.Amount))).ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<Transaction>> GetExportRowsAsync(Guid userId, TransactionQuery filter, int limit, CancellationToken cancellationToken) =>
+        await Order(Filter(userId, filter), filter.Sort).Take(limit).ToListAsync(cancellationToken);
 
     public async Task<AccountMovements> GetMovementsAsync(
         Guid userId, Guid accountId, DateOnly? asOf, CancellationToken cancellationToken)

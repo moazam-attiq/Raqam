@@ -29,6 +29,9 @@ describe('App shell and routing', () => {
     ['/imports', 'Imports'],
     ['/savings-goals', 'Savings goals'],
     ['/debts', 'Debts'],
+    ['/reports', 'Reports'],
+    ['/notifications', 'Notifications'],
+    ['/notifications/preferences', 'Notification preferences'],
   ])('shows the %s page', async (path, heading) => {
     await renderAt(path)
 

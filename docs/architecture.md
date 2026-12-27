@@ -245,6 +245,102 @@ transaction/account history identifies and signs debt movements and can
 navigate to the source debt from the transaction list. Real-API browser
 acceptance remains pending.
 
+## Reports and exports (M9 — CSV, XLSX, PDF)
+
+`ReportService` groups ledger rows in SQL through the same scoped filter
+builder as transaction history. Cash-flow buckets (day/week/month/year)
+are filled and clipped to the selected inclusive period. Net is ordinary
+income less expense; transfer and four debt movement totals are shown
+separately. Virtual savings contributions never appear in ledger reports.
+Category breakdown rolls up parent/children, account breakdown includes
+archived accounts and budget performance calls existing monthly budget
+math without summing overlapping overall and category plans.
+
+Read-only routes: `/api/v1/reports/cash-flow`, `/monthly-summary`,
+`/savings-trend`, `/category-breakdown`, `/account-breakdown` accept
+`from`, `to`, optional `accountId`, `categoryId` and
+`grouping=Daily|Weekly|Monthly|Yearly` (monthly routes always use Monthly).
+`/api/v1/reports/budget-performance?year=2026&month=1` optionally filters
+an exact category budget. Unknown or other-owner filters cannot expose data.
+
+`/api/v1/exports/transactions?format=csv` uses existing transaction
+filters/search/sort, excludes internal IDs, includes signed selected-account
+change when `accountId` is supplied and rejects >10,000 matches.
+`/api/v1/exports/report?type=cash-flow&format=csv&from=2026-01-01&to=2026-01-31`
+accepts the report route names as types; budget performance uses year/month.
+`ExportService` produces typed rows and `CsvExportWriter` handles ISO dates,
+invariant decimal money, UTF-8 BOM, CRLF and formula-neutralized escaped
+text. Auth and no-store apply to all downloads. Both export endpoints accept
+`format=csv|xlsx|pdf` (CSV default). There is no migration.
+
+- XLSX: `XlsxExportWriter` uses only .NET ZipArchive/XmlWriter for a bounded,
+  single-sheet workbook (10,000 rows); frozen/filterable headings, numeric
+  counts/dates/money, inline text only, no formula elements or external
+  relationships. XML control and literal escape sequences are encoded.
+  Dates before 1900 and money outside Excel's safe 15-digit two-decimal range
+  are exact text instead of silently rounded.
+- PDF: `PdfExportWriter` uses QuestPDF 2026.9.2 Community License, user
+  confirmed eligibility (D075). Landscape A4/A3 tables, repeating headings,
+  page numbers, date range or month context and a 1,000-row hard cap.
+  Embedded Noto Naskh Arabic font (OFL 1.1, see renderer Fonts directory)
+  augments Lato without relying on host fonts. No HTML or hyperlinks are
+  interpreted. Unrenderable glyphs fail with a safe request error rather than
+  returning a misleading file; CSV/XLSX preserve the full text. Native
+  renderer and full integration verification require local package restore
+  and a production Linux smoke test at M10.
+The authenticated `/reports` page uses the shared dashboard period control
+and server totals; the selected report alone is fetched. Budget filters are
+monthly and separate from the ledger filters. Period rows are paginated
+locally (30 per page); download includes all periods. The same report request
+builds the GET and selected-format export query, and ledger/account/category/budget mutations
+invalidate report queries. Downloads use the credentialed API client,
+reject unexpected response types, preserve Blob bytes, use local fixed
+filenames and release object URLs. The usual mutation-cache 401 handling
+applies. Transactions, account history and budget pages share the download
+action; no list pagination is passed to exports.
+
+Notification persistence is subsequent work.
+
+## Persistent in-app notifications (M9 — D077)
+
+`NotificationService` evaluates current observed financial state using the
+Pakistan calendar and existing owner-scoped budget, recurring, debt and savings
+services. GET never creates alerts: the authenticated, CSRF-protected
+`POST /api/v1/notifications/refresh` performs evaluation explicitly. It does
+not post ledger transactions or backfill past states. Default alerts are
+budget warning at 80%, limit at 100%, recurring due within three days, debt due
+today or overdue, and savings at 50% and completion. The per-user settings
+allow disabling alerts and adjusting warning/milestone thresholds (1–99%)
+and lead times (0–30 days). Preference changes affect future alerts, not history.
+
+`Notifications` stores owner-only immutable message snapshots and read
+timestamps. Deterministic event keys plus a unique owner/key index and
+parameterized `INSERT ... ON CONFLICT DO NOTHING` prevent duplicate delivery
+across refreshes and concurrent requests. `NotificationPreferences` has one
+row per owner; defaults are returned without an insert. The AddNotifications
+migration adds both tables, checks and indexes, without modifying the ledger.
+
+- `GET /api/v1/notifications?unreadOnly=false&page=1&pageSize=20` lists
+  history with unread count; page size bounded to 100.
+- `POST /api/v1/notifications/{id}/read` and `/read-all` mark owner-only
+  notifications read idempotently.
+- `GET` / `PUT /api/v1/notification-preferences` reads or replaces the complete
+  preference profile. Writes require CSRF; all routes require authentication.
+
+No push/email channel or background notification scheduler is introduced.
+The authenticated shell owns one TanStack Query refresh observer (idempotent
+POST at mount, refocus/reconnect and every 60 seconds while visible). A separate
+page-size-one GET supplies both desktop/mobile bell counts. The inbox uses
+owner-keyed queries, URL unread filter and page, server pagination (20 rows),
+read-one/read-all mutations, and manual refresh sharing the same operation.
+Successful relevant financial changes invalidate the refresh operation without
+blocking the financial write; a completed refresh cancels older inbox GETs
+and refetches active count/history queries. Preference changes save a complete
+profile then request refresh; local numeric validation mirrors server ranges.
+No cache key for one identity is reused by another. History links use the
+Pakistan creation month for budgets, schedule listing for recurrence, and
+related IDs for debt/savings detail; historical rows may no longer be current.
+
 ## Frontend (M4)
 
 `frontend/raqam-web` is a single-page app: React 19, TypeScript, Vite, Tailwind CSS 4, Radix UI

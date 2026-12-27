@@ -41,6 +41,10 @@ export function mockApi(handler: (call: Call) => Response | undefined) {
       if (response) return response
       // The signed-in shell polls schedules globally. Existing feature tests default to no schedules.
       if (call.method === 'GET' && ['/recurring-transactions', '/savings-goals', '/debts'].includes(path)) return json([])
+      // Notifications are also observed from the authenticated shell. Other feature tests
+      // see an empty inbox unless their handler explicitly supplies notifications.
+      if (call.method === 'POST' && path === '/notifications/refresh') return json({ createdCount: 0, unreadCount: 0 })
+      if (call.method === 'GET' && path === '/notifications') return json({ items: [], totalCount: 0, totalPages: 0, unreadCount: 0, page: Number(call.query.page ?? 1), pageSize: Number(call.query.pageSize ?? 20) })
       return json({ title: `No test answer for ${call.method} ${path}` }, 500)
     }),
   )

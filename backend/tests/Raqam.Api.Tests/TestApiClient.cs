@@ -286,7 +286,10 @@ public class TestHostFactory : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder) =>
         builder.ConfigureTestServices(services =>
-            services.PostConfigure<RecurringWorkerOptions>(options => options.Enabled = false));
+            {
+                services.PostConfigure<RecurringWorkerOptions>(options => options.Enabled = false);
+                services.PostConfigure<Raqam.Api.Services.Push.WebPushOptions>(options => { options.Enabled = false; options.WorkerEnabled = false; });
+            });
 }
 
 /// <summary>

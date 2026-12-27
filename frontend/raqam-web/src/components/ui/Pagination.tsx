@@ -19,7 +19,7 @@ export function Pagination({ page, pageSize, totalCount, totalPages, onPageChang
   const last = Math.min(page * pageSize, totalCount)
 
   return (
-    <nav aria-label="Pages" className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
+    <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3">
       <p className="num text-sm text-muted">
         {first}–{last} of {totalCount}
       </p>

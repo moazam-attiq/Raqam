@@ -1,58 +1,57 @@
 # TASKS.md — Current milestone checklist
 
-## M8 — Savings goals and debts
+## M10 — Deployment and production hardening
 
-Source: spec §3.9–3.10, §4, §6.2/6.4, §7.9–7.10, §11 Phase 8.
-Goal: virtual goal planning and history, and owner-scoped lending/borrowing
-balances and settlements using real linked account movements without double
-counting. Opened 2026-12-17 (session 16) after M7 user acceptance.
+Source: spec §§8, 9.1–9.7, 10, 11 Phase 10, 16. Opened 2026-12-27 after
+user-confirmed M9 acceptance: 269/269 API and 446/446 frontend tests.
+User confirmed both portals configured, site https://raqam.runasp.net/ and ten hosted migrations applied. User uploaded the Windows certificate fix; both health endpoints Healthy and sign-in succeeded at hosted HTTPS URL. Remaining host acceptance and operations remain owner-side. User requires native hosting, no Docker, zero charges (including verification), no card, no paid domain (D080).
 
-### Part 0 — Accounting and lifecycle decisions
+### Part 1 — Packaging and dependency security
 
-- [x] Virtual savings only; real transfers remain ordinary transfers (D068).
-- [x] Append-only positive contribution/reversal events; full single reversal, auto-completion from total, archive retains history (D068).
-- [x] Debt origination/repayment use protected distinct ledger entry types and immutable linkage; exclude from income/expense, budget, reporting and normal CSV matching. Preserve historical money fields (D069).
-- [x] Owner scoping, scoped idempotency keys and atomic saves with aggregate/account concurrency checks (D070).
-- [x] Persist constraints and update all ledger/report consumers (Parts 2–3); actual DB verification remains below.
+- [x] Archive M9 checklist; record user acceptance and open M10.
+- [x] Patch affected Identity/EF Core/OpenAPI/tool/test packages to aligned 10.0.16; pin MVC Testing and enforce the shared runtime minimum in production. Advisories B005, D078. No audit suppression.
+- [x] Supersede Docker/Render packaging: removed generated Docker files and added native publish script staging the combined React SPA/API, with same-origin routing, production-only security headers and no automatic migrations. Optional Vercel config retained but split hosting not validated.
+- [x] JSON/XML and diff checks; official package versions/advisories verified. User restored patched packages and confirmed both shared runtimes at 10.0.16.
+- [x] User installed patched .NET and ASP.NET Core shared runtimes 10.0.16; verified on Mac. Local dotnet-ef 10.0.16. SDK remains 10.0.402.
+- [x] User confirmed 701/701 backend solution tests passed, no failures/skips, and NuGet vulnerability audit reports no vulnerable packages in all six projects (2026-12-27).
+- [x] Frontend regression exercised 448 cases: 447 passed in full run, one 5s timeout passed on isolated unchanged rerun.
+- [ ] One clean full-suite run and explicit local migration confirmation.
+- [x] Native Release publish built with locally restored dependencies; portable DLL-only output targeting both .NET 10.0.16 shared frameworks, native IIS configuration, Windows x64 QuestPDF assets, same-origin compiled SPA and Web Push static files. Package verifier and ZIP integrity check passed; generated `dist/raqam-native.zip` (43 MiB).
+- [x] User confirmed hosted native startup, health/readiness and login after Windows certificate fix; B007 resolved.
+- [x] Owner reports hosted smoke including native PDF/XLSX passed.
+- [ ] Monitor actual memory/usage and free-tier quotas under normal use.
 
-### Part 1 — Domain
+### Part 2 — Production security configuration
 
-- [x] Savings goal, immutable contribution/reversal history and derived progress/status.
-- [x] Debt aggregate, direction, linked origination/repayment movements, derived outstanding/settled/due status.
-- [x] Tests: 43 new cases covering precision, ownership, dates, archive/reversal, partial/full/overpayment, all signed directions and reserved-source validation. Both test projects build 0 warnings/errors; all 391 domain cases pass in a direct in-process harness (not VSTest).
-- [x] User confirmed 392/392 standard domain tests passed, including new creation-identity coverage.
+- [x] Same-origin native frontend/API strategy with no custom domain/CORS dependency, exact allowed host and HTTPS origin, verified DB TLS, trusted peer forwarding, secure host-only session/2FA/CSRF cookies, production origin checks and enforced login limiter. Verify on actual host separately.
+- [x] Database-backed Data Protection key ring with framework certificate encryption, protected XML repository, startup gate and AddDataProtectionKeys migration; no paid persistent disk.
+- [x] User-confirmed 309/309 API tests (zero errors/skips), including the production security and certificate restart test, 2026-12-27.
+- [ ] Explicitly confirm local migration applied; verify actual DB-backed key persistence/backup/restore and different keys for each environment.
+- [x] HTTPS security headers/CSP, no-store API/health, generic lightweight liveness, production exception logging and one-time seed gate; externalized pre-paint script for CSP.
+- [x] First hosted startup and owner login confirmed by user.
+- [x] Owner reports Steps 1–4 completed: debug/bootstrap cleanup, restart/session, Neon row checks, TOTP, dummy flows and exports; exact counts/results not shared.
+- [ ] Final actual host security and backup/restore acceptance.
 
-### Part 2 — Application and infrastructure
+### Part 3 — Hosting and operations (user actions)
 
-- [x] Owner-scoped goal CRUD/archive, history and idempotent add/reverse.
-- [x] Owner-scoped debt list/detail/create/metadata edit, principal/repayment creation and history, idempotency and no-overpayment.
-- [x] Atomic debt + ledger save and balance guard; unique owner-scoped links and request keys, xmin/aggregate write conflict handling.
-- [x] Account balance/history, income/expense counts, dashboard/monthly totals, budgets, import duplicate matching, generic transaction mutation restrictions, transaction DTOs.
-- [x] EF configurations and generated additive migration `20261217131215_AddSavingsGoalsAndDebts` (offline). Remove temporary DebtId/DebtRepaymentId ignores; expand transaction type column beyond 20 characters for DebtRepaymentReceived and update check constraints.
-- [x] Two offline EF model checks (migration snapshot and aggregate/child tracking) pass.
-- [x] User supplied green standard runs against local database: 392/392 domain and 185/185 API tests (577 total). The M8 API tests require the migrated schema.
+- [x] Research: Render does not support native .NET and free services sleep; MonsterASP.NET advertises free native .NET 10/no card but idles after 30 minutes; Neon Free advertises no card, Vercel Hobby optional.
+- [x] User confirmed accounts created on both MonsterASP.NET and Neon.
+- [x] User confirmed both portals configured, supplied website URL https://raqam.runasp.net/ and confirmed all ten migrations applied.
+- [ ] Confirm Free plans/terms and verify actual HTTPS/runtime (modern .NET, x64, patch >=10.0.16), outbound connectivity and private environment settings; no paid upgrade. Keep hosted secrets private.
+- [x] Release schema generator and idempotent SQL produced from actual Release EF migration assembly offline; snapshot matched, no database touched. Offline schema regeneration with patched 10.0.16 runtime matched existing SQL byte-for-byte. Standard EF command stalled in sandbox; user-side invocation remains optional verification.
+- [x] Owner reports ten hosted EF migrations completed.
+- [ ] Verify actual database TLS connection, backup policy, isolated restore drill and production readiness runbook acceptance.
+- [ ] Owner requested enabling both built-in workers; verify awake-time operation. Free idle timeout and Premium-only scheduled jobs prevent guaranteed 24/7. No public scheduler bypass/artificial keepalive, no paid upgrades.
+- [x] User explicitly approved optional closed-portal Web Push (D079); implemented protected owner-scoped browser subscriptions, deduplicated durable queue, background evaluation/delivery and retries, provider allowlist and opt-in/opt-out UI, notification-only service worker and manifest; generated AddWebPush migration.
+- [x] Frontend build, lint and 30 focused tests passed; offline EF scaffold generated the two-table migration using locally cached dependencies.
+- [x] User restored Web Push and patched packages, applied dev migration and configured VAPID credentials; confirmed all 287 API tests passed after CSRF fixture correction and received a real push with the portal tab closed (2026-12-27). Local acceptance on the existing 10.0.13 runtime does not waive the runtime security gate.
+- [ ] Verify disable/sign-out revocation and additional target browser/device behavior; complete final frontend regression after the push extension.
+- [x] Configured certificate and persisted key ring passed startup self-check (user reports host healthy/login).
+- [x] Owner confirms restart/session persistence and key count check.
+- [ ] Configure unique hosted VAPID keys and enable/test awake-time push and recurring delivery (owner action). Reliable overnight delivery is not guaranteed on sleeping free plans. Email remains out of scope.
 
-### Part 3 — API
+### Part 4 — Acceptance
 
-- [x] Savings and debt controllers; authentication, CSRF, validation, ownership, status and conflict behaviour.
-- [x] Integration tests written for complete/archived goal history, debt partial/full/overpayment, duplicate retry and concurrent writes, transaction-source protection and no double counting.
-
-### Part 4 — Frontend
-
-- [x] Goals list/detail/create/edit/archive, contribution/reversal, progress/history.
-- [x] Debts list/detail/create/edit, repay, settled/due/overdue, history.
-- [x] Existing transaction/dashboard recent/account history display protected debt entries, signed amounts, filter types and debt balance breakdown; no ordinary edit/delete.
-- [x] Dashboard goal progress and outstanding lent/borrowed reminders (due/overdue filter link).
-- [x] Compatibility changes: frontend build/lint pass; 394/394 tests pass.
-- [x] Dedicated M8 frontend build/lint passed; full regression 407/407, followed by final focused planning suite 15/15 (four added after full-run discovery, 411 distinct cases).
-- [ ] Real-browser user walkthrough.
-
-### Part 5 — Close-out
-
-- [x] Update README/architecture and notes (status to finalize after user walkthrough).
-- [ ] Verify goal and debt balances, no double counting, partial/full repayments; user accepts.
-
-### Carried-over follow-ups
-
-- [ ] Independent M6/M7 full-browser axe/colour-contrast/responsive audit (feature walkthroughs confirmed by user).
-- [ ] M10 configure/verify production recurring wake/trigger; no public posting endpoint.
+- [ ] User deploys and verifies HTTPS, authentication, TOTP/recovery, core financial flows, owner isolation, reports/exports, responsive/accessibility audit and no secret exposure.
+- [ ] Run critical correctness, security and end-to-end checks; verify backup/restore and scheduler reliability.
+- [ ] User confirms production acceptance. Close M10; no automatic commit/push/deploy by AI.

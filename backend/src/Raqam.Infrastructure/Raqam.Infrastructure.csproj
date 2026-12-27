@@ -6,9 +6,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.14" />
-    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.14" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
@@ -16,6 +17,12 @@
          are part of the ASP.NET Core shared framework, not a NuGet package — a plain
          class library needs this reference to see them. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Noto Naskh Arabic (SIL OFL 1.1): stable Arabic/Urdu fallback even on minimal Linux hosts. -->
+    <EmbeddedResource Include="Exports/Fonts/NotoNaskhArabic-Regular.ttf" LogicalName="Raqam.Exports.NotoNaskhArabic-Regular.ttf" />
+    <None Update="Exports/Fonts/OFL-NotoNaskhArabic.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <PropertyGroup>

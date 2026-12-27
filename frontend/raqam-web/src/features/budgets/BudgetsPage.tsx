@@ -1,3 +1,5 @@
+import { ExportDownloadButton } from '@/features/reports/ExportDownloadButton'
+import { reportExport } from '@/features/reports/reports-api'
 import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -74,10 +76,13 @@ export function BudgetsPage() {
         title="Budgets"
         description="Set a limit for the month and see how much of it is used."
         actions={
-          <Button onClick={() => setForm({ adding: true })}>
-            <Plus />
-            New budget
-          </Button>
+          <>
+            <ExportDownloadButton request={reportExport({ type: 'budget-performance', ...month, categoryId: '' })} disabled={!budgets.isSuccess || budgets.isFetching} />
+            <Button onClick={() => setForm({ adding: true })}>
+              <Plus />
+              New budget
+            </Button>
+          </>
         }
       />
 

@@ -17,7 +17,7 @@ namespace Raqam.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -635,6 +635,193 @@ namespace Raqam.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Raqam.Domain.Notifications.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeduplicationKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(800)
+                        .HasColumnType("character varying(800)");
+
+                    b.Property<DateTime?>("ReadAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RelatedEntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "DeduplicationKey")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "CreatedAtUtc", "Id");
+
+                    b.HasIndex("UserId", "ReadAtUtc", "CreatedAtUtc");
+
+                    b.ToTable("Notifications", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Notifications_ReadTime", "\"ReadAtUtc\" IS NULL OR \"ReadAtUtc\" >= \"CreatedAtUtc\"");
+
+                            t.HasCheckConstraint("CK_Notifications_RelatedEntity", "\"RelatedEntityId\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_Notifications_Type", "\"Type\" IN ('BudgetWarning', 'BudgetLimit', 'RecurringUpcoming', 'DebtDue', 'DebtOverdue', 'SavingsMilestone')");
+                        });
+                });
+
+            modelBuilder.Entity("Raqam.Domain.Notifications.NotificationPreference", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("BudgetLimitEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("BudgetWarningEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("BudgetWarningPercent")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("DebtDueEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("DebtLeadDays")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("DebtOverdueEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("RecurringLeadDays")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("RecurringUpcomingEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("SavingsMilestoneEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("SavingsMilestonePercent")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("NotificationPreferences", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_NotificationPreferences_BudgetPercent", "\"BudgetWarningPercent\" BETWEEN 1 AND 99");
+
+                            t.HasCheckConstraint("CK_NotificationPreferences_DebtDays", "\"DebtLeadDays\" BETWEEN 0 AND 30");
+
+                            t.HasCheckConstraint("CK_NotificationPreferences_RecurringDays", "\"RecurringLeadDays\" BETWEEN 0 AND 30");
+
+                            t.HasCheckConstraint("CK_NotificationPreferences_SavingsPercent", "\"SavingsMilestonePercent\" BETWEEN 1 AND 99");
+
+                            t.HasCheckConstraint("CK_NotificationPreferences_Time", "\"UpdatedAtUtc\" >= \"CreatedAtUtc\"");
+                        });
+                });
+
+            modelBuilder.Entity("Raqam.Domain.PushNotifications.PushDelivery", b =>
+                {
+                    b.Property<Guid>("SubscriptionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("NotificationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeliveredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("NextAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("SubscriptionId", "NotificationId");
+
+                    b.HasIndex("NotificationId");
+
+                    b.HasIndex("CompletedAtUtc", "NextAttemptAtUtc");
+
+                    b.ToTable("PushDeliveries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PushDeliveries_Attempts", "\"Attempts\" BETWEEN 0 AND 5");
+
+                            t.HasCheckConstraint("CK_PushDeliveries_Completion", "\"DeliveredAtUtc\" IS NULL OR (\"CompletedAtUtc\" IS NOT NULL AND \"DeliveredAtUtc\" = \"CompletedAtUtc\")");
+                        });
+                });
+
+            modelBuilder.Entity("Raqam.Domain.PushNotifications.PushSubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EndpointHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ProtectedCredentials")
+                        .IsRequired()
+                        .HasMaxLength(8192)
+                        .HasColumnType("character varying(8192)");
+
+                    b.Property<DateTime>("RegisteredAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EndpointHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PushSubscriptions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PushSubscriptions_Time", "\"UpdatedAtUtc\" >= \"RegisteredAtUtc\"");
+                        });
+                });
+
             modelBuilder.Entity("Raqam.Domain.RecurringTransactions.RecurringTransaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1011,6 +1198,28 @@ namespace Raqam.Infrastructure.Persistence.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("Raqam.Infrastructure.Persistence.Security.DataProtectionKeyRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FriendlyName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("Xml")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DataProtectionKeys", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -1185,6 +1394,48 @@ namespace Raqam.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId", "ImportBatchId")
                         .HasPrincipalKey("UserId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Raqam.Domain.Notifications.Notification", b =>
+                {
+                    b.HasOne("Raqam.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Raqam.Domain.Notifications.NotificationPreference", b =>
+                {
+                    b.HasOne("Raqam.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Raqam.Domain.PushNotifications.PushDelivery", b =>
+                {
+                    b.HasOne("Raqam.Domain.Notifications.Notification", null)
+                        .WithMany()
+                        .HasForeignKey("NotificationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Raqam.Domain.PushNotifications.PushSubscription", null)
+                        .WithMany()
+                        .HasForeignKey("SubscriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Raqam.Domain.PushNotifications.PushSubscription", b =>
+                {
+                    b.HasOne("Raqam.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

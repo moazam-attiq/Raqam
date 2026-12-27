@@ -78,7 +78,7 @@ Explicitly deferred by the specification:
 - A native iOS or Android application.
 - Complex accounting ledgers and tax filing.
 - Financial calendar; advanced forecasting and savings analysis.
-- Email or push notifications ("can be considered later", §3.11).
+- Email notifications remain out of scope; opt-in Web Push explicitly approved as an M10 extension (D079), pending local and production acceptance.
 - Microservices (§5.1).
 - An unrestricted application-level restore endpoint (§7.13).
 
@@ -141,8 +141,7 @@ API base route: `/api/v1` (endpoint plan in spec §7). Data model in spec §6:
 UUID primary keys, explicit relationships, delete behaviours, indexes, and
 constraints.
 
-Hosted topology (spec §9): browser → Vercel (frontend) → Render (Dockerized
-API) → Neon (PostgreSQL). GitHub is the source and deployment trigger.
+Hosted topology (D080 supersedes spec §9 deployment topology): browser → one native ASP.NET Core HTTPS site serving the React SPA and API → TLS PostgreSQL. Candidate MonsterASP.NET Free / Neon Free; owner must verify actual free/no-card requirements. No Docker, paid plan or purchased domain. GitHub is the source; deployment is owner-operated.
 
 ## Technology stack (spec §2 and §5.2)
 
@@ -155,7 +154,7 @@ below is planned and not installed.
 - **Frontend:** React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query, React Hook Form, Zod, Recharts.
 - **Database:** PostgreSQL (local 17.x reported; Neon when hosted).
 - **File/report libraries (evaluate and pin when the phase needs them):** CsvHelper, ClosedXML, QuestPDF (after a licensing review).
-- **Containers:** Podman preferred locally; do not assume Docker Desktop; no dependency on Podman-specific runtime behaviour.
+- **Deployment:** native .NET publish (D080), no Docker/container dependency, no payment details or cost. Local PostgreSQL workflow unchanged.
 
 Rule (spec §5.2): do not install every package at the beginning. Add
 dependencies when a phase needs them.
@@ -180,14 +179,12 @@ Raqam/
 │   ├── database.md
 │   ├── api.md
 │   └── deployment.md
-├── docker-compose.yml
 ├── .gitignore
 └── README.md
 ```
 
 As of session 2 everything above exists except `docs/architecture.md`,
-`docs/database.md`, `docs/api.md`, `docs/deployment.md`, and
-`docker-compose.yml`, which are created when a phase needs them. Also present:
+`docs/database.md`, `docs/api.md`, `docs/deployment.md`, which are created when a phase needs them. Also present:
 root `.env.example`, `frontend/raqam-web/.env.example`, and
 `backend/src/Raqam.Api/Controllers/PingController.cs` (Phase 0 placeholder at
 `GET /api/v1/ping`, to be replaced by `/health` in M1).
@@ -236,7 +233,7 @@ The AI must not perform, and must never claim completion of, the following.
 They require the user, and are recorded as done only after the user confirms:
 
 - Creating or configuring the GitHub repository, and pushing with the user's credentials.
-- Creating accounts/projects on Neon, Render, and Vercel; setting their environment variables and secrets.
+- Creating accounts/projects on any hosting/database provider; setting their environment variables and secrets. No provider requiring a card or fee is approved.
 - Supplying connection strings, passwords, or any credential.
 - Enrolling an authenticator app and confirming TOTP/recovery-code behaviour on a real device.
 - Deployment, production migrations, DNS/custom domain setup.

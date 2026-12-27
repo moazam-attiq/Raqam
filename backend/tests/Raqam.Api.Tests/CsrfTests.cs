@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,12 +10,13 @@ using Xunit;
 
 namespace Raqam.Api.Tests;
 
-public class CsrfTests(TestHostFactory factory) : IClassFixture<TestHostFactory>
+// Each case signs in a separate user, but TestServer requests share one IP.
+// Use the existing test-only login allowance; RateLimitingTests keeps the real limit.
+public class CsrfTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    // Logout is the only authenticated, unsafe-verb endpoint that exists right now, so it's
-    // what exercises the CSRF filter (D018) — login itself is deliberately exempt. Uses a
-    // throwaway user created directly via UserManager rather than the real seed credentials,
-    // since those live only in the user's own secrets and shouldn't be known to a test.
+    // Exercise the CSRF filter (D018) on authenticated, unsafe-verb endpoints — login
+    // itself is deliberately exempt. Use a throwaway user created directly via UserManager
+    // rather than the real seed credentials, which live only in the user's own secrets.
     private const string Password = "Csrf-Test-Password-1!";
 
     [Theory]
@@ -33,6 +35,67 @@ public class CsrfTests(TestHostFactory factory) : IClassFixture<TestHostFactory>
                 : new { requestId = Guid.NewGuid(), direction = "Borrowed", personName = "Friend",
                     originalAmount = 500m, transactionDate = DateOnly.FromDateTime(DateTime.UtcNow), accountId = Guid.NewGuid() };
             var response = await client.PostAsJsonAsync(path, payload);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+        finally { await DeleteTestUserAsync(email); }
+    }
+
+    [Theory]
+    [InlineData("/api/v1/notifications/refresh")]
+    [InlineData("/api/v1/notifications/read-all")]
+    [InlineData("/api/v1/notifications/11111111-1111-1111-1111-111111111111/read")]
+    public async Task NotificationMutations_WithoutCsrfToken_AreRejected(string path)
+    {
+        using var client = CreateHttpsClient();
+        var email = await CreateTestUserAsync();
+        try
+        {
+            await LoginAsync(client, email);
+            using var response = await client.PostAsync(path, null);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+        finally { await DeleteTestUserAsync(email); }
+    }
+
+    [Theory]
+    [InlineData("/api/v1/push/subscribe")]
+    [InlineData("/api/v1/push/status")]
+    [InlineData("/api/v1/push/unsubscribe")]
+    public async Task PushRequests_WithoutCsrfToken_AreRejected(string path)
+    {
+        using var client = CreateHttpsClient();
+        var email = await CreateTestUserAsync();
+        try
+        {
+            await LoginAsync(client, email);
+
+            // These actions require JSON bodies. Provide valid subscription data so MVC
+            // cannot short-circuit with a media-type or model-validation error before CSRF.
+            const string endpoint = "https://fcm.googleapis.com/fcm/send/csrf-test";
+            using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+            var point = key.ExportParameters(false).Q;
+            static string Encode(byte[] bytes) =>
+                Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            object payload = path.EndsWith("/subscribe", StringComparison.Ordinal)
+                ? new { endpoint, keys = new { p256dh = Encode([4, ..point.X!, ..point.Y!]), auth = Encode(RandomNumberGenerator.GetBytes(16)) } }
+                : new { endpoint };
+
+            using var response = await client.PostAsJsonAsync(path, payload);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Contains("A valid CSRF token is required.", await response.Content.ReadAsStringAsync());
+        }
+        finally { await DeleteTestUserAsync(email); }
+    }
+
+    [Fact]
+    public async Task NotificationPreferences_WithoutCsrfToken_AreRejected()
+    {
+        using var client = CreateHttpsClient();
+        var email = await CreateTestUserAsync();
+        try
+        {
+            await LoginAsync(client, email);
+            using var response = await client.PutAsJsonAsync("/api/v1/notification-preferences", Raqam.Domain.Notifications.NotificationSettings.Default);
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
         finally { await DeleteTestUserAsync(email); }

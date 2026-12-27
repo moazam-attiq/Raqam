@@ -50,11 +50,18 @@ public static class DatabaseSeeder
         }
 
         var configuration = services.GetRequiredService<IConfiguration>();
+        var environment = services.GetRequiredService<IHostEnvironment>();
+        var bootstrapEnabled = configuration.GetValue("SeedUser:BootstrapEnabled", false);
+        if (environment.IsProduction() && !bootstrapEnabled)
+            throw new InvalidOperationException("Production database has no owner. Enable the explicit one-time owner bootstrap.");
+
         var email = configuration["SeedUser:Email"];
         var password = configuration["SeedUser:Password"];
 
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
+            if (environment.IsProduction())
+                throw new InvalidOperationException("Production owner bootstrap requires private email and password settings.");
             logger.LogWarning(
                 "No users exist and SeedUser:Email/SeedUser:Password are not configured. " +
                 "Skipping user seed — set them with 'dotnet user-secrets set' to create the account.");
@@ -71,12 +78,12 @@ public static class DatabaseSeeder
         var result = await userManager.CreateAsync(user, password);
         if (!result.Succeeded)
         {
-            // Never includes the password; Identity's error descriptions don't contain it.
-            var errors = string.Join("; ", result.Errors.Select(e => e.Description));
+            // Error codes, not descriptions that can contain the owner email.
+            var errors = string.Join("; ", result.Errors.Select(e => e.Code));
             throw new InvalidOperationException($"Seed user creation failed: {errors}");
         }
 
-        logger.LogInformation("Seed user created for {Email}.", email);
+        logger.LogInformation("Initial owner account created.");
     }
 
     private static async Task SeedDefaultCategoriesAsync(IServiceProvider services, ILogger logger)

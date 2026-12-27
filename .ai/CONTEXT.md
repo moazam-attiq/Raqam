@@ -1,6 +1,6 @@
 # CONTEXT.md — Read this first when resuming
 
-**Release workflow (D082, 2026-12-27):** root `AGENTS.md` requires an end-of-work Git, migration and deployment reminder. See `docs/production-release.md`. Manual Actions upload is prepared; first real run and owner setup pending. No push, hosting change or migration performed by the assistant.
+**Release workflow (D082, 2026-12-27):** root `AGENTS.md` requires an end-of-work Git, migration and deployment reminder. See `docs/production-release.md`. Owner configured the four secrets and pushed the workflow; first run reached Web Deploy but failed on PowerShell 7 native argument quoting before upload. Corrected the MSDeploy invocation to use Legacy argument passing; new owner-triggered run and hosted verification pending. No production migration or deployment performed by the assistant.
 
 ## Project summary
 

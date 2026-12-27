@@ -72,5 +72,6 @@ User confirmed both portals configured, site https://raqam.runasp.net/ and ten h
 - [x] Add workflow_dispatch-only native release workflow, migration-readiness confirmation, build/package checks, secure Web Deploy, release artifact and health checks.
 - [x] Correct package verifier for `/dashboard` PWA start URL; local Release ZIP rebuilt and verified.
 - [x] Add root `AGENTS.md` end-of-work handoff and `docs/production-release.md` instructions.
-- [ ] Clean CI regression: local lint passed, 452/456 in full frontend run and four failing cases passed on targeted reruns; local domain test execution blocked by socket restrictions (Release test build succeeded).
-- [ ] Owner configures the four WebDeploy secrets, confirms zero-cost setup, pushes reviewed changes to main and manually runs the workflow. Verify host and health checks.
+- [x] Owner configured secrets and pushed the workflow; supplied first-run Web Deploy log. Since the deploy job downloaded the build artifact and reached MSDeploy, preceding CI build/test/package job passed.
+- [x] Correct MSDeploy native argument quoting in PowerShell 7 using Legacy mode; YAML/static checks pass.
+- [ ] Owner pushes the corrected workflow and starts a new manual run from main. Confirm Web Deploy authentication/TLS, both health checks and hosted homepage. Free-tier limits remain applicable.

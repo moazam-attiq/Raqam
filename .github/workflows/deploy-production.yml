@@ -118,7 +118,12 @@ jobs:
           # Synchronize content only. Preserve host-only files, private config and IIS bindings.
           # AppOffline releases locked DLLs and lets Web Deploy bring the app back up.
           # Intentionally do not pass -allowUntrusted: credentials require a trusted TLS certificate.
-          & $msdeploy '-verb:sync' "-source:contentPath=$source" "-dest:$destination" `
+          # MSDeploy parses the raw Windows command line and expects property-level quotes.
+          # PowerShell 7.3+ Windows/Standard passing escapes those quotes and wraps the
+          # entire -dest token, which MSDeploy rejects. Use the legacy native convention.
+          $PSNativeCommandArgumentPassing = 'Legacy'
+          $sourceArgument = '-source:contentPath="{0}"' -f $source
+          & $msdeploy '-verb:sync' $sourceArgument "-dest:$destination" `
             '-enableRule:AppOffline' '-enableRule:DoNotDeleteRule' `
             '-disableLink:AppPoolExtension' '-disableLink:ContentExtension' '-disableLink:CertificateExtension' `
             '-retryAttempts:2' '-retryInterval:5000'

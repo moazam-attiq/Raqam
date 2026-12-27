@@ -3,6 +3,19 @@
 Reverse chronological. Record what actually happened; never rewrite earlier
 entries.
 
+## 2026-12-27 — Session 45: Web Deploy native argument quoting fix
+
+Owner configured GitHub secrets, pushed a07d8cb, and manually triggered the
+workflow. The supplied Windows deployment log confirms the build dependency
+completed and MSDeploy was located; its command-line parser rejected the
+PowerShell 7 escaped/outer-quoted destination argument before upload.
+Set the PowerShell native argument preference to Legacy specifically for
+MSDeploy and quote the source contentPath at property level. Preserved
+TLS verification, manual migration gate and content-only deploy rules.
+YAML/static checks passed; Windows runner/real Web Deploy cannot be tested
+locally. Owner must push and start a new run (not rerun the old commit).
+No application or database changes.
+
 ## 2026-12-27 — Session 44: Sticky header and manual releases (D082)
 
 Sticky public header and anchor scroll offsets added; all 7 homepage tests

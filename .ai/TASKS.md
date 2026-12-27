@@ -15,7 +15,8 @@ User confirmed both portals configured, site https://raqam.runasp.net/ and ten h
 - [x] User installed patched .NET and ASP.NET Core shared runtimes 10.0.16; verified on Mac. Local dotnet-ef 10.0.16. SDK remains 10.0.402.
 - [x] User confirmed 701/701 backend solution tests passed, no failures/skips, and NuGet vulnerability audit reports no vulnerable packages in all six projects (2026-12-27).
 - [x] Frontend regression exercised 448 cases: 447 passed in full run, one 5s timeout passed on isolated unchanged rerun.
-- [ ] One clean full-suite run and explicit local migration confirmation.
+- [x] Clean full frontend suite: 456/456 tests passed after the homepage/routing changes.
+- [ ] Explicit local migration confirmation.
 - [x] Native Release publish built with locally restored dependencies; portable DLL-only output targeting both .NET 10.0.16 shared frameworks, native IIS configuration, Windows x64 QuestPDF assets, same-origin compiled SPA and Web Push static files. Package verifier and ZIP integrity check passed; generated `dist/raqam-native.zip` (43 MiB).
 - [x] User confirmed hosted native startup, health/readiness and login after Windows certificate fix; B007 resolved.
 - [x] Owner reports hosted smoke including native PDF/XLSX passed.
@@ -45,7 +46,7 @@ User confirmed both portals configured, site https://raqam.runasp.net/ and ten h
 - [x] User explicitly approved optional closed-portal Web Push (D079); implemented protected owner-scoped browser subscriptions, deduplicated durable queue, background evaluation/delivery and retries, provider allowlist and opt-in/opt-out UI, notification-only service worker and manifest; generated AddWebPush migration.
 - [x] Frontend build, lint and 30 focused tests passed; offline EF scaffold generated the two-table migration using locally cached dependencies.
 - [x] User restored Web Push and patched packages, applied dev migration and configured VAPID credentials; confirmed all 287 API tests passed after CSRF fixture correction and received a real push with the portal tab closed (2026-12-27). Local acceptance on the existing 10.0.13 runtime does not waive the runtime security gate.
-- [ ] Verify disable/sign-out revocation and additional target browser/device behavior; complete final frontend regression after the push extension.
+- [ ] Verify disable/sign-out revocation and additional target browser/device behavior (full frontend regression now 456/456).
 - [x] Configured certificate and persisted key ring passed startup self-check (user reports host healthy/login).
 - [x] Owner confirms restart/session persistence and key count check.
 - [ ] Configure unique hosted VAPID keys and enable/test awake-time push and recurring delivery (owner action). Reliable overnight delivery is not guaranteed on sleeping free plans. Email remains out of scope.
@@ -55,3 +56,21 @@ User confirmed both portals configured, site https://raqam.runasp.net/ and ten h
 - [ ] User deploys and verifies HTTPS, authentication, TOTP/recovery, core financial flows, owner isolation, reports/exports, responsive/accessibility audit and no secret exposure.
 - [ ] Run critical correctness, security and end-to-end checks; verify backup/restore and scheduler reliability.
 - [ ] User confirms production acceptance. Close M10; no automatic commit/push/deploy by AI.
+
+### User-requested public homepage (D081)
+
+- [x] Add static project overview, feature descriptions, tech stack, creator attribution, light/dark theme and confirmed public contact links.
+- [x] Move authenticated dashboard to /dashboard; update sign-in redirect, shell navigation, sign-in home link, PWA manifest and route tests.
+- [x] Public 404 with home and protected dashboard links; no API calls on root or unknown frontend URLs.
+- [x] Owner confirmed creator name and all seven public links: Instagram, LinkedIn, Facebook, GitHub, WhatsApp, email, and portfolio. Added exact supplied destinations.
+- [x] Frontend production build, clean lint and full Vitest regression: 33/33 files, 456/456 tests. Vite reports a non-blocking >500 kB bundle size advisory.
+- [x] Assistant verified the sticky header and navigation on local browser at 1440, 390 and 320px; no horizontal overflow.
+- [ ] Owner deploys and visually verifies the homepage on the hosted site.
+
+### Manual GitHub Actions releases (D082)
+
+- [x] Add workflow_dispatch-only native release workflow, migration-readiness confirmation, build/package checks, secure Web Deploy, release artifact and health checks.
+- [x] Correct package verifier for `/dashboard` PWA start URL; local Release ZIP rebuilt and verified.
+- [x] Add root `AGENTS.md` end-of-work handoff and `docs/production-release.md` instructions.
+- [ ] Clean CI regression: local lint passed, 452/456 in full frontend run and four failing cases passed on targeted reruns; local domain test execution blocked by socket restrictions (Release test build succeeded).
+- [ ] Owner configures the four WebDeploy secrets, confirms zero-cost setup, pushes reviewed changes to main and manually runs the workflow. Verify host and health checks.

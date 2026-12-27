@@ -1,5 +1,7 @@
 # CONTEXT.md — Read this first when resuming
 
+**Release workflow (D082, 2026-12-27):** root `AGENTS.md` requires an end-of-work Git, migration and deployment reminder. See `docs/production-release.md`. Manual Actions upload is prepared; first real run and owner setup pending. No push, hosting change or migration performed by the assistant.
+
 ## Project summary
 
 Raqam is a single-user, PKR-first personal finance web app: accounts,
@@ -10,7 +12,14 @@ procedures. Planned as a layered modular monolith: ASP.NET Core (.NET 10) API,
 PostgreSQL, React + TypeScript + Vite + Tailwind frontend, hosted on
 native same-origin .NET + PostgreSQL on verified free/no-card hosting (D080).
 
-**Latest state (session 39, 2026-12-27):** user confirmed hosted health
+**Latest frontend update (session 42, 2026-12-27; D081):** public static
+project homepage at /; authenticated dashboard moved to /dashboard. Public 404
+has home/dashboard actions; login preserves deep links/defaults to dashboard;
+installed app launches /dashboard. Owner confirmed creator name and all seven public contact destinations
+(Instagram, LinkedIn, Facebook, GitHub, WhatsApp, email, portfolio); all included. Full frontend suite 456/456, build and lint pass. Local browser visual
+acceptance and user-operated re-deploy remain pending.
+
+**Hosted state (session 39, 2026-12-27):** user confirmed hosted health
 and login after the Windows MachineKeySet + EphemeralKeySet fix. Live
 test site https://raqam.runasp.net/ and ten hosted migrations; both
 health endpoints Healthy. B007 resolved. M10 remains open: owner removes

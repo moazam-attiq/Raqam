@@ -42,7 +42,7 @@ const COOKIE_MESSAGE =
 /** A saved destination is only used if it stays inside this app. */
 function safeDestination(state: unknown): string {
   const from = (state as { from?: unknown } | null)?.from
-  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/'
+  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/dashboard'
 }
 
 export function SignInPage() {

@@ -371,6 +371,13 @@ src/
   version; a duplicate name keeps what was typed (D045).
 - **Guidance, not authority:** the transaction form shows "Available: Rs X" and blocks an amount
   above it, and the date picker stops at today; the server refuses the same things (D049, D051).
+- **Public routes (D081):** `/` is the static project homepage with creator
+  contact links and explicitly illustrative numbers. It and the global unknown-route
+  page are outside the auth guard and the shell; neither requests authenticated or
+  financial data. `/dashboard` is the authenticated dashboard and default post-login
+  destination; protected deep links retain their original path and query after login.
+  Other private routes keep their paths. The PWA manifest opens `/dashboard` with
+  unchanged app ID and scope; the push worker still opens `/notifications`.
 - **Sign-in and 2FA:** cookie session; the sign-in page handles the code and recovery-code steps,
   and `/security` turns two-step verification on and off (D043, D052).
 - **Dashboard and budgets (M5, D053 to D055):** the dashboard shows a period filter (this month, last month, this year, custom;

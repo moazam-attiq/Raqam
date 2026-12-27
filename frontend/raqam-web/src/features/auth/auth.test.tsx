@@ -71,7 +71,7 @@ describe('the route guard', () => {
 
   it('shows a retry when the session check itself fails', async () => {
     mockApi(() => json({ title: 'down' }, 503))
-    renderApp('/')
+    renderApp('/dashboard')
 
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
@@ -87,6 +87,14 @@ describe('signing in', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Transactions' })).toBeInTheDocument()
     expect(api.sent('POST', '/auth/login')[0]!.body).toEqual({ email: 'me@example.com', password: 'Pa55word!' })
+  })
+
+  it('returns to the dashboard with its requested period after sign-in', async () => {
+    fakeApi({ 'POST /auth/login': () => ({ body: ok }) })
+    renderApp('/dashboard?period=last-month')
+    await typeCredentials()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Last month' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('sends the sign-in without a CSRF header (the API exempts it)', async () => {

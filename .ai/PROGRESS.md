@@ -3,6 +3,48 @@
 Reverse chronological. Record what actually happened; never rewrite earlier
 entries.
 
+## 2026-12-27 — Session 44: Sticky header and manual releases (D082)
+
+Sticky public header and anchor scroll offsets added; all 7 homepage tests
+passed. Local browser validated scrolling and section links at 1440x900,
+390x844 and 320x720 (header wraps on narrow mobile, headings visible).
+Added manual GitHub Actions pipeline, release guide and root agent handoff;
+updated native package verifier for the dashboard PWA start URL. Local native
+Release ZIP built and verified; workflow YAML parsed and its manual trigger,
+schema gate and build dependency checked. Frontend lint passed; full Vitest
+run 452/456 under concurrent load, all four failing cases subsequently passed
+on focused reruns (three together, remaining bulk-selection case in isolation).
+Workflow limits frontend tests to two workers; a clean full CI run is still
+required. Local .NET domain Release test assembly built, but VSTest aborted
+on sandbox TCP listener permissions. No production migration, commit, push,
+secrets setup or remote deployment performed. First owner-triggered run pending.
+
+## 2026-12-27 — Session 43: Creator contact links confirmed
+
+Owner confirmed Moazam Attiq, GitHub and exact Instagram, LinkedIn, Facebook,
+WhatsApp, email, and portfolio links. All seven now appear in the creator
+section; project repository remains a separate link. Added regression assertions
+for exact destinations and safe external link behavior; 7/7 homepage tests pass,
+production build completed (existing non-blocking chunk size advisory), clean lint.
+No deployment; external destination availability not independently checked.
+
+## 2026-12-27 — Session 42: Public project homepage (D081)
+
+User requested public static project information, creator links and a dedicated
+/dashboard route. Implemented an API-independent homepage with a clearly
+fictional PKR ledger example, feature overview, workflow, security and architecture
+details, and creator attribution. Confirmed name, GitHub, repository, LinkedIn and
+professional email included; awaiting the exact public WhatsApp and optional
+personal website URLs. Unknown links omitted, no private financial figures.
+Moved dashboard from / to /dashboard, preserved auth guard/deep links and
+sign-out behavior, updated navigation, sign-in default and return-home link,
+PWA start_url (ID/scope unchanged) and public not-found route; updated docs.
+Added public route/CTA/404 tests and query-preserving login regression; existing
+dashboard tests use /dashboard. npm run build succeeded (non-blocking chunk size
+warning), npm run lint clean, full frontend suite 456/456 in 33 files. Local Vite
+listen and browser preview unavailable due permissions, so visual acceptance
+remains owner-side; no backend changes/migrations, no commit/push/deployment.
+
 ## 2026-12-27 — Session 41: No-card scheduling feasibility research
 
 User asked whether the hosted portal can remain alive around the clock

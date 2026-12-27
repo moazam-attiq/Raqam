@@ -1989,3 +1989,30 @@ card, deploy or production migration. Free sleeping service cannot promise
 timely background delivery; no scheduler/keepalive bypass. Runtime patch,
 tests, TLS/provider and real restart verification, free signup approval and
 backup/restore pending.
+
+## D081 — Public project homepage and private dashboard route (2026-12-27)
+
+User requested a static project introduction with creator attribution and
+contact links, moving the dashboard from / to /dashboard. The React SPA root
+and global not-found page are public and API-independent; application routes
+remain guarded with RequireAuth. Sign-in defaults to /dashboard and preserves
+private deep-link paths and queries; the installed app opens /dashboard while
+manifest identity/scope and push notification target remain unchanged. Public
+sample figures are fictional and labelled. Display only user-provided public
+creator links; optional unknown URLs are omitted. No new backend functionality,
+public registration, dependency, hosting cost, database migration or change to
+the deployment model.
+
+
+## D082 — Owner-triggered GitHub Actions production release (2026-12-27)
+
+User explicitly requested a manual Actions deployment after pushing code.
+Extends D080: retain existing MonsterASP.NET native same-origin host and
+Neon PostgreSQL; workflow_dispatch on main only, owner confirms schema
+readiness, validate/build the same native ZIP, publish website files via
+Web Deploy with standard TLS verification and host credentials in GitHub
+Actions secrets, then check health. No automatic push deployment, production
+DB credentials or automated migrations. Separate owner-reviewed SQL and
+backup remain manual. No fees/card/Docker. Root AGENTS.md and release guide
+require a Git/migration/deployment handoff after changes. Actual remote run,
+provider credentials and host acceptance pending; manual ZIP recovery remains.

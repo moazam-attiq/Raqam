@@ -7,7 +7,7 @@ import { ToastProvider } from '@/components/ui/ToastProvider'
 import { createQueryClient } from '@/lib/query-client'
 
 /** The whole app at an address, with a fresh query cache. */
-export function renderApp(path = '/') {
+export function renderApp(path = '/dashboard') {
   const client = createQueryClient()
   // Tests do not wait out retry back-off.
   client.setDefaultOptions({ queries: { ...client.getDefaultOptions().queries, retry: false } })

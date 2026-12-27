@@ -20,7 +20,7 @@ afterEach(() => {
 
 describe('App shell and routing', () => {
   it.each([
-    ['/', 'Dashboard'],
+    ['/dashboard', 'Dashboard'],
     ['/accounts', 'Accounts'],
     ['/categories', 'Categories'],
     ['/transactions', 'Transactions'],
@@ -53,7 +53,7 @@ describe('App shell and routing', () => {
 
   it('moves between pages from the navigation', async () => {
     const user = userEvent.setup()
-    await renderAt('/')
+    await renderAt('/dashboard')
 
     await user.click(screen.getAllByRole('link', { name: 'Transactions' })[0]!)
 
@@ -62,7 +62,7 @@ describe('App shell and routing', () => {
 
   it('opens and closes the mobile menu', async () => {
     const user = userEvent.setup()
-    await renderAt('/')
+    await renderAt('/dashboard')
 
     const button = screen.getByRole('button', { name: 'Menu' })
     expect(button).toHaveAttribute('aria-expanded', 'false')
@@ -76,7 +76,7 @@ describe('App shell and routing', () => {
   })
 
   it('has a skip link to the main content', async () => {
-    await renderAt('/')
+    await renderAt('/dashboard')
 
     expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#main')
     expect(document.getElementById('main')).toBeInTheDocument()

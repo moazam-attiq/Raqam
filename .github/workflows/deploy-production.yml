@@ -1,0 +1,144 @@
+name: Deploy Raqam to production
+
+# A push only updates GitHub. Production changes require an explicit Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      schema_ready:
+        description: 'I reviewed the release and manually applied any required production migrations (or none are needed).'
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: raqam-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Validate and package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Require main and owner schema confirmation
+        env:
+          SCHEMA_READY: ${{ inputs.schema_ready }}
+        run: |
+          if [ "$GITHUB_REF" != 'refs/heads/main' ] || [ "$SCHEMA_READY" != 'true' ]; then
+            echo 'Run from main and confirm that the production schema is ready.' >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/raqam-web/package-lock.json
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install frontend dependencies
+        working-directory: frontend/raqam-web
+        run: npm ci
+      - name: Frontend lint and tests
+        working-directory: frontend/raqam-web
+        run: |
+          npm run lint
+          npm test -- --maxWorkers=2
+      - name: Restore backend and run domain tests (no database)
+        run: |
+          dotnet restore backend/Raqam.sln
+          dotnet test backend/tests/Raqam.Domain.Tests -c Release --no-restore
+      - name: Build and verify combined native release
+        run: bash backend/scripts/publish-native.sh --reuse-restored
+      - name: Retain verified release for manual recovery
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: raqam-native-${{ github.sha }}
+          path: dist/raqam-native.zip
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+          compression-level: 0
+
+  deploy:
+    name: Deploy to MonsterASP.NET and check health
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - name: Download the exact verified release
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: raqam-native-${{ github.sha }}
+          path: release
+      - name: Extract the native package
+        shell: pwsh
+        run: Expand-Archive -LiteralPath release/raqam-native.zip -DestinationPath release/site
+      - name: Publish through Web Deploy (website files only)
+        shell: pwsh
+        env:
+          WEBSITE_NAME: ${{ secrets.WEBSITE_NAME }}
+          SERVER_COMPUTER_NAME: ${{ secrets.SERVER_COMPUTER_NAME }}
+          SERVER_USERNAME: ${{ secrets.SERVER_USERNAME }}
+          SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($name in @('WEBSITE_NAME', 'SERVER_COMPUTER_NAME', 'SERVER_USERNAME', 'SERVER_PASSWORD')) {
+            $value = [Environment]::GetEnvironmentVariable($name)
+            if ([string]::IsNullOrWhiteSpace($value)) { throw "Missing GitHub Actions secret: $name" }
+            if ($value -match '["\r\n]') { throw "Unsupported quote or newline in secret: $name" }
+          }
+          $site = $env:WEBSITE_NAME
+          if ($site -notmatch '^site[a-zA-Z0-9-]+$' -or $env:SERVER_USERNAME -notmatch '^site[a-zA-Z0-9-]+$') {
+            throw 'Use the site ID and login from the MonsterASP.NET WebDeploy card.'
+          }
+          $server = [uri]$env:SERVER_COMPUTER_NAME
+          if (!$server.IsAbsoluteUri -or $server.Scheme -ne 'https' -or $server.Port -ne 8172 `
+              -or $server.Host -notlike '*.siteasp.net' -or $server.AbsolutePath -ne '/' `
+              -or $server.Query -or $server.Fragment -or $server.UserInfo) {
+            throw 'SERVER_COMPUTER_NAME must be the HTTPS WebDeploy server origin from the hosting card (port 8172).'
+          }
+          $endpoint = "$($server.GetLeftPart([System.UriPartial]::Authority))/msdeploy.axd?site=$site"
+          $command = Get-Command msdeploy.exe -ErrorAction SilentlyContinue
+          $msdeploy = if ($command) { $command.Source } else {
+            @("${env:ProgramFiles}\IIS\Microsoft Web Deploy V3\msdeploy.exe",
+              "${env:ProgramFiles(x86)}\IIS\Microsoft Web Deploy V3\msdeploy.exe") |
+              Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          }
+          if (!$msdeploy) { throw 'Microsoft Web Deploy is absent on this runner. Use the verified ZIP for manual upload.' }
+          $source = (Resolve-Path -LiteralPath release/site).Path
+          $destination = 'contentPath="{0}",computerName="{1}",userName="{2}",password="{3}",authType="Basic",includeAcls="False"' -f `
+            $site, $endpoint, $env:SERVER_USERNAME, $env:SERVER_PASSWORD
+          # Synchronize content only. Preserve host-only files, private config and IIS bindings.
+          # AppOffline releases locked DLLs and lets Web Deploy bring the app back up.
+          # Intentionally do not pass -allowUntrusted: credentials require a trusted TLS certificate.
+          & $msdeploy '-verb:sync' "-source:contentPath=$source" "-dest:$destination" `
+            '-enableRule:AppOffline' '-enableRule:DoNotDeleteRule' `
+            '-disableLink:AppPoolExtension' '-disableLink:ContentExtension' '-disableLink:CertificateExtension' `
+            '-retryAttempts:2' '-retryInterval:5000'
+          if ($LASTEXITCODE -ne 0) { throw 'Web Deploy failed. See the runbook before retrying.' }
+      - name: Verify live and ready health endpoints
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($path in @('/health/live', '/health')) {
+            $healthy = $false
+            for ($attempt = 1; $attempt -le 12; $attempt++) {
+              try {
+                $response = Invoke-WebRequest -Uri "https://raqam.runasp.net$path" -TimeoutSec 15 -MaximumRedirection 0
+                if ($response.StatusCode -eq 200 -and $response.Content.Trim() -eq 'Healthy') {
+                  $healthy = $true
+                  Write-Host "$path is Healthy."
+                  break
+                }
+              } catch { Write-Host "Waiting for $path ($attempt/12)." }
+              Start-Sleep -Seconds 5
+            }
+            if (!$healthy) { throw "Health check failed: $path. Inspect the site's logs and use the recovery runbook." }
+          }

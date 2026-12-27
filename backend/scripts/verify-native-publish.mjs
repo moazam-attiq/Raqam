@@ -101,7 +101,7 @@ function verifyFrontend() {
     .map(asset => readFileSync(join(root, 'wwwroot', asset), 'utf8')).join('\n')
   if (!scripts.includes('/api/v1')) fail('Same-origin API base URL missing from built frontend')
   const manifest = json('wwwroot/manifest.webmanifest')
-  if (manifest.start_url !== '/' || manifest.scope !== '/') fail('Web Push manifest is not rooted at the same origin')
+  if (manifest.start_url !== '/dashboard' || manifest.scope !== '/') fail('PWA manifest must open the private dashboard with same-origin scope')
 }
 
 try {

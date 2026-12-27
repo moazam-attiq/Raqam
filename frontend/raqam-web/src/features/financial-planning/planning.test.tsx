@@ -292,7 +292,7 @@ describe('debt management', () => {
       debt({ id: 'd2', personName: 'Sara', direction: 'Borrowed', originalAmount: 150, outstandingAmount: 150 }),
       debt({ id: 'd3', personName: 'Settled friend', status: 'Settled', repaidAmount: 300, outstandingAmount: 0 }),
     ] })
-    renderApp('/')
+    renderApp('/dashboard')
     await screen.findByRole('link', { name: 'Emergency fund' })
     expect(screen.getByRole('progressbar', { name: 'Emergency fund progress' })).toHaveAttribute('aria-valuenow', '20')
     await screen.findByRole('link', { name: 'Ali' })

@@ -80,7 +80,7 @@ const lastSummaryQuery = (api: ReturnType<typeof fakeApi>) => api.sent('GET', '/
 describe('the period totals', () => {
   it('shows income, expenses and net for this month, each against the previous period', async () => {
     const api = fakeApi()
-    renderApp('/')
+    renderApp('/dashboard')
 
     const totalsSection = await screen.findByRole('region', { name: 'Totals for the period' })
     const [income, expenses, net] = ['Income', 'Expenses', 'Net'].map((name) => within(totalsSection).getByRole('heading', { name }).closest('div')!)
@@ -105,7 +105,7 @@ describe('the period totals', () => {
         previous: totals({ from: '2026-10-02', to: '2026-10-31' }),
       },
     })
-    renderApp('/')
+    renderApp('/dashboard')
 
     const netTile = (await screen.findByRole('heading', { name: 'Net' })).closest('div')!
     expect(within(netTile).getByText(money(-2000))).toHaveClass('text-expense')
@@ -115,7 +115,7 @@ describe('the period totals', () => {
 
   it('shows its own error with a retry, once', async () => {
     fakeApi({}, (call) => (call.path === '/dashboard/summary' ? json({ title: 'Boom' }, 500) : undefined))
-    renderApp('/')
+    renderApp('/dashboard')
 
     expect(await screen.findByRole('button', { name: /Try again/ })).toBeInTheDocument()
     // The other sections still load, and one retry is offered for the one failed request.
@@ -127,7 +127,7 @@ describe('the period totals', () => {
 describe('choosing the period', () => {
   it('asks for last month and keeps the choice in the address', async () => {
     const api = fakeApi()
-    renderApp('/')
+    renderApp('/dashboard')
     const u = userEvent.setup()
 
     await screen.findByRole('region', { name: 'Totals for the period' })
@@ -143,7 +143,7 @@ describe('choosing the period', () => {
 
   it('asks for this year', async () => {
     const api = fakeApi()
-    renderApp('/')
+    renderApp('/dashboard')
     const u = userEvent.setup()
 
     await u.click(await screen.findByRole('button', { name: 'This year' }))
@@ -153,7 +153,7 @@ describe('choosing the period', () => {
 
   it('opens at the period in the address', async () => {
     const api = fakeApi()
-    renderApp('/?period=last-month')
+    renderApp('/dashboard?period=last-month')
 
     await screen.findByRole('region', { name: 'Totals for the period' })
     expect(lastSummaryQuery(api)).toEqual({ from: '2026-10-01', to: '2026-10-31' })
@@ -162,7 +162,7 @@ describe('choosing the period', () => {
 
   it('opens at a custom range in the address', async () => {
     const api = fakeApi()
-    renderApp('/?period=custom&from=2026-09-05&to=2026-10-20')
+    renderApp('/dashboard?period=custom&from=2026-09-05&to=2026-10-20')
 
     await screen.findByRole('region', { name: 'Totals for the period' })
     expect(lastSummaryQuery(api)).toEqual({ from: '2026-09-05', to: '2026-10-20' })
@@ -172,7 +172,7 @@ describe('choosing the period', () => {
 
   it('starts a custom range as the month so far, and only sends ranges that are valid', async () => {
     const api = fakeApi()
-    renderApp('/')
+    renderApp('/dashboard')
     const u = userEvent.setup()
 
     await u.click(await screen.findByRole('button', { name: 'Custom range' }))
@@ -198,7 +198,7 @@ describe('choosing the period', () => {
 
   it('refuses a day after today in a custom range', async () => {
     fakeApi()
-    renderApp('/?period=custom&from=2026-11-01&to=2026-11-23')
+    renderApp('/dashboard?period=custom&from=2026-11-01&to=2026-11-23')
     const u = userEvent.setup()
 
     const to = await screen.findByLabelText('To')
@@ -213,7 +213,7 @@ describe('choosing the period', () => {
 describe('spending by category', () => {
   it('ranks the categories with their amounts and shares', async () => {
     fakeApi()
-    renderApp('/')
+    renderApp('/dashboard')
 
     const card = (await screen.findByRole('heading', { name: 'Spending by category' })).closest('div')!.parentElement!
     const rows = await within(card).findAllByRole('listitem')
@@ -226,7 +226,7 @@ describe('spending by category', () => {
 
   it('says so when nothing was spent', async () => {
     fakeApi({ summary: { ...summary, expenseByCategory: [] } })
-    renderApp('/')
+    renderApp('/dashboard')
 
     expect(await screen.findByText('No spending in this period')).toBeInTheDocument()
   })
@@ -235,7 +235,7 @@ describe('spending by category', () => {
 describe('income and expenses by month', () => {
   it('asks for the last 6 months ending today, and gives each month a readable label', async () => {
     const api = fakeApi()
-    renderApp('/')
+    renderApp('/dashboard')
 
     const nov = await screen.findByRole('group', { name: `Nov 2026: income ${formatPkr(60000)}, expenses ${formatPkr(24000)}` })
     expect(nov).toHaveAttribute('tabindex', '0')
@@ -250,7 +250,7 @@ describe('income and expenses by month', () => {
 
   it('has a table of the same figures', async () => {
     fakeApi()
-    renderApp('/')
+    renderApp('/dashboard')
     const u = userEvent.setup()
 
     await u.click(await screen.findByRole('button', { name: 'Show table' }))
@@ -268,7 +268,7 @@ describe('income and expenses by month', () => {
 
   it('says so when there is nothing in any month', async () => {
     fakeApi({ monthly: monthly.map((row) => month(row.month, 0, 0)) })
-    renderApp('/')
+    renderApp('/dashboard')
 
     expect(await screen.findByText('Nothing to compare yet')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Show table' })).not.toBeInTheDocument()
@@ -276,7 +276,7 @@ describe('income and expenses by month', () => {
 
   it('shows its own error with a retry', async () => {
     fakeApi({}, (call) => (call.path === '/dashboard/monthly' ? json({ title: 'Boom' }, 500) : undefined))
-    renderApp('/')
+    renderApp('/dashboard')
 
     expect(await screen.findByRole('button', { name: /Try again/ })).toBeInTheDocument()
     // The totals and the categories are unaffected.
@@ -290,7 +290,7 @@ describe('budgets on the dashboard', () => {
 
   it('asks for the current month, lists the most-used budget first and raises the alert', async () => {
     const api = fakeApi({ budgets: [overall, food] })
-    renderApp('/?period=last-month')
+    renderApp('/dashboard?period=last-month')
 
     const card = (await screen.findByRole('heading', { name: 'Budgets for November 2026' })).closest('div')!.parentElement!
     // The month is today's, even while the figures above show last month.
@@ -305,7 +305,7 @@ describe('budgets on the dashboard', () => {
 
   it('has no alert when every budget is on track', async () => {
     fakeApi({ budgets: [overall] })
-    renderApp('/')
+    renderApp('/dashboard')
 
     expect(await screen.findByRole('progressbar', { name: 'Overall budget budget used' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Budget alerts' })).not.toBeInTheDocument()
@@ -314,7 +314,7 @@ describe('budgets on the dashboard', () => {
   it('shows the first five and links to the rest', async () => {
     const many = Array.from({ length: 7 }, (_, index) => budget({ id: `m${index}`, categoryId: 'food', percentUsed: index }))
     fakeApi({ budgets: many })
-    renderApp('/')
+    renderApp('/dashboard')
 
     expect(await screen.findAllByRole('progressbar')).toHaveLength(5)
     expect(screen.getByRole('link', { name: /All 7 budgets/ })).toHaveAttribute('href', '/budgets')
@@ -322,7 +322,7 @@ describe('budgets on the dashboard', () => {
 
   it('invites a first budget when there is none', async () => {
     fakeApi({ budgets: [] })
-    renderApp('/')
+    renderApp('/dashboard')
 
     expect(await screen.findByText('No budgets this month')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Set a budget' })).toHaveAttribute('href', '/budgets')
@@ -330,7 +330,7 @@ describe('budgets on the dashboard', () => {
 
   it('shows its own error with a retry', async () => {
     fakeApi({}, (call) => (call.path === '/budgets' ? json({ title: 'Boom' }, 500) : undefined))
-    renderApp('/')
+    renderApp('/dashboard')
 
     expect(await screen.findByRole('button', { name: /Try again/ })).toBeInTheDocument()
   })

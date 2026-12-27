@@ -73,7 +73,7 @@ afterEach(() => {
 describe('the dashboard', () => {
   it('totals every account, archived ones included, and says so', async () => {
     fakeApi()
-    renderApp('/')
+    renderApp('/dashboard')
     // 1000.10 + 2000.20 + 0.30 = 3000.60 exactly, with no floating-point drift.
     expect(await screen.findByText('Rs 3,000.60')).toBeInTheDocument()
     expect(screen.getByText('Across 3 accounts, including 1 archived')).toBeInTheDocument()
@@ -81,7 +81,7 @@ describe('the dashboard', () => {
 
   it('lists active accounts with their balances, each linking to its page', async () => {
     fakeApi()
-    renderApp('/')
+    renderApp('/dashboard')
 
     const row = await screen.findByRole('link', { name: /Meezan/ })
     expect(row).toHaveAttribute('href', '/accounts/meezan')
@@ -92,7 +92,7 @@ describe('the dashboard', () => {
 
   it('shows the latest 8 transactions, signed, newest first', async () => {
     const api = fakeApi()
-    renderApp('/')
+    renderApp('/dashboard')
 
     expect(await screen.findByText('Weekly shop')).toBeInTheDocument()
     expect(screen.getByText('− Rs 200.00')).toBeInTheDocument()
@@ -109,7 +109,7 @@ describe('the dashboard', () => {
 
   it('shows no total, rather than a partial one, when a balance cannot load', async () => {
     fakeApi({}, (call) => (call.path === '/accounts/wallet/balance' ? json({ title: 'Boom' }, 500) : undefined))
-    renderApp('/')
+    renderApp('/dashboard')
 
     expect(await screen.findByText(/Some balances could not be loaded/)).toBeInTheDocument()
     expect(screen.queryByText(/Rs 3,000/)).not.toBeInTheDocument()
@@ -120,7 +120,7 @@ describe('the dashboard', () => {
 
   it('asks for a first account when there is none, and cannot add a transaction yet', async () => {
     fakeApi({ accounts: [], items: [] })
-    renderApp('/')
+    renderApp('/dashboard')
     expect(await screen.findByText('No accounts yet')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /New transaction/ })).toBeDisabled()
     expect(await screen.findByText('Add an account, then record your first transaction.')).toBeInTheDocument()
@@ -128,13 +128,13 @@ describe('the dashboard', () => {
 
   it('shows an empty state when there are accounts but no transactions', async () => {
     fakeApi({ items: [] })
-    renderApp('/')
+    renderApp('/dashboard')
     expect(await screen.findByText('No transactions yet')).toBeInTheDocument()
   })
 
   it('shows each section\'s own error with retry', async () => {
     fakeApi({}, (call) => (call.path === '/transactions' ? json({ title: 'Boom' }, 500) : undefined))
-    renderApp('/')
+    renderApp('/dashboard')
 
     expect(await screen.findByRole('button', { name: /Try again/ })).toBeInTheDocument()
     // The balances still show while the transactions section is in error.
@@ -143,13 +143,13 @@ describe('the dashboard', () => {
 
   it('shows an error with retry when the accounts cannot load', async () => {
     fakeApi({}, (call) => (call.path === '/accounts' ? json({ title: 'Boom' }, 500) : undefined))
-    renderApp('/')
+    renderApp('/dashboard')
     expect(await screen.findByRole('button', { name: /Try again/ })).toBeInTheDocument()
   })
 
   it('opens the new transaction form, and refreshes after saving', async () => {
     const api = fakeApi({}, (call) => (call.method === 'POST' && call.path === '/transactions' ? json(expense, 201) : undefined))
-    renderApp('/')
+    renderApp('/dashboard')
     const u = userEvent.setup()
     await u.click(await screen.findByRole('button', { name: /New transaction/ }))
     const dialog = within(await screen.findByRole('dialog'))

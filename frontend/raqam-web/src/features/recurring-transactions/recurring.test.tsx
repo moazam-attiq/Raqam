@@ -354,7 +354,7 @@ describe('Recurring transaction screens', () => {
 describe('Recurring dashboard reminders', () => {
   it('lists active upcoming and action-needed schedules, excluding paused/closed, and links to review', async () => {
     fakeApi([schedule(), missed, blocked, schedule({ id: 'p', name: 'Paused item', status: 'Paused' })])
-    renderApp('/')
+    renderApp('/dashboard')
     expect(await screen.findByText('2 schedules need attention')).toBeInTheDocument()
     expect(screen.getByText('Missed rent')).toBeInTheDocument()
     expect(screen.getByText('Weekly groceries')).toBeInTheDocument()
@@ -366,7 +366,7 @@ describe('Recurring dashboard reminders', () => {
 
   it('refreshes ledger and dashboard queries when refocusing reveals automatic posting', async () => {
     const api = fakeApi([schedule()])
-    renderApp('/')
+    renderApp('/dashboard')
     await screen.findByText('Weekly groceries')
     await waitFor(() => expect(api.sent('GET', '/transactions')).toHaveLength(1))
     api.replace([schedule({ nextOccurrenceDate: '2026-12-28', lastGeneratedOccurrence: '2026-12-21', lastResolvedOccurrence: '2026-12-21', version: 4 })])

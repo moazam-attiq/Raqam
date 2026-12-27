@@ -5,6 +5,8 @@ PKR-first web application for tracking accounts, income, expenses, transfers,
 budgets, and more.
 
 Status: M0–M9 complete; user confirmed 309 API tests and real closed-tab Web Push locally during M10. Native (no Docker) same-origin deployment and production security code are prepared, including PostgreSQL-backed certificate-protected keys. Native Release ZIP and idempotent schema generated and verified offline in `dist/`. Both local shared runtimes updated to 10.0.16; user confirmed 701/701 backend tests and a clean NuGet audit across all six projects plus both provider accounts created. Hosted test site https://raqam.runasp.net/ now returns Healthy on both health endpoints and owner login works (user-confirmed after Windows certificate import fix). Restart/session, native exports, notifications and backup/restore acceptance remain pending. Hosting must be strictly free and no-card; a sleeping backend cannot promise continuous background delivery. See [deployment runbook](docs/deployment.md).
+
+Production releases are manually triggered from GitHub Actions after the owner handles any needed database migrations. See [manual production release guide](docs/production-release.md).
 The app supports accounts, categories, income / expense / transfer transactions,
 budgets, recurring schedules, savings goals, lent/borrowed debt and repayments,
 dashboard analytics, reports, CSV statement imports, CSV/Excel/PDF exports, and in-app
@@ -303,12 +305,20 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Requests go to `/api/v1/...` on the same origin and
+Open http://localhost:5173 for the public Raqam homepage (features, project
+information and creator contacts). It is static SPA content and does not request
+a session or financial data. Use **Sign in** at `/sign-in` or **Open dashboard**
+at `/dashboard` to enter the private workspace. Unknown frontend addresses
+show a public not-found page with home and dashboard links. The creator's
+public links are maintained in `frontend/raqam-web/src/features/home/creator-links.ts`;
+only confirmed contact URLs are displayed.
+
+Authenticated requests go to `/api/v1/...` on the same origin and
 Vite forwards them to the API (self-signed dev certificate accepted), so the
 auth cookie and CSRF header behave as in production. The sign-in cookie is
 `Secure`; Chrome and Firefox accept it on `http://localhost`, Safari may not.
 
-Pages: Dashboard, Accounts (and each account's history), Categories, Transactions, Imports, Budgets, Security.
+Private pages: Dashboard (`/dashboard`), Accounts (and each account's history), Categories, Transactions, Imports, Budgets, Recurring transactions, Savings goals, Debts, Reports, Notifications and Security.
 An account never goes below zero and a transaction cannot be dated in the future; the forms
 show what is available and stop at today, and the API refuses the same things. The transactions
 list opens on this month so far; choose an earlier From date to look back.

@@ -6,6 +6,10 @@ migrations and backup/restore. **Hard constraints: no Docker, zero charges
 (including verification), no card/payment method, no purchased domain or
 auto-converting trial. Stop if a service requests payment details.**
 
+## 0. Manual GitHub Actions releases
+
+For routine releases after initial host setup, follow [the manual production release guide](production-release.md). The owner triggers the workflow from `main`; pushes alone do not deploy, and production migrations remain manual.
+
 ## 1. Security patch and local validation
 
 Microsoft's [GHSA-47j5-f64q-w7xc](https://github.com/advisories/GHSA-47j5-f64q-w7xc) and [GHSA-fq9x-gv3c-8fxr](https://github.com/advisories/GHSA-fq9x-gv3c-8fxr) advisories identify .NET 10.0.16 as the fixed release for the affected ASP.NET Identity packages/runtime. Aligned project references and tool manifest are set to 10.0.16. Production startup checks both the .NET and ASP.NET Core shared runtimes. Keep supported monthly patches current; a newer supported .NET 10 patch is also suitable. **Do not use a vulnerable shared runtime**, even if the NuGet packages are updated. Install/update the compatible SDK/runtime through the [official .NET download](https://dotnet.microsoft.com/download/dotnet/10.0), not via an unattended repository script.
@@ -198,7 +202,13 @@ migration on web app startup. Use a distinct environment application name
 password and email and set bootstrap flag false. Restart with the same
 DataProtection settings; a signed-in test session should survive restart.
 Confirm the key table has at least one row without exposing XML. Verify
-/health/live and /health first, then login and test only dummy financial data.
+/health/live and /health first, then check the public homepage at `/`.
+Open `/dashboard` in a signed-out browser to confirm it redirects to
+`/sign-in`; sign in and verify it returns to the dashboard. Open a nonexistent
+frontend address and verify the public not-found page. Test only dummy
+financial data. Public homepage and 404 navigation require no database/API
+requests from the frontend. The existing native SPA fallback serves these
+routes; no new backend configuration or migration is required.
 
 Remaining acceptance:
 - Local runtime patch, backend regression and dependency audit confirmed; frontend regression and explicit local migration confirmation pending.

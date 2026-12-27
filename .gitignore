@@ -29,3 +29,7 @@ appsettings.*.local.json
 *.pem
 *.key
 secrets.json
+
+# Hosting publish profiles may include deployment credentials
+*.publishSettings
+*.pubxml.user

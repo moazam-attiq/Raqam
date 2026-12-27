@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeftRight, ChartColumn, FileUp, HandCoins, LayoutDashboard, LogOut, Menu, PiggyBank, Repeat, ShieldCheck, Tags, Target, Wallet, X } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet } from 'react-router'
 import { cn } from '@/lib/cn'
 import { ThemeToggle } from '@/components/theme/ThemeToggle'
 import { useSession, useSignOut } from '@/features/auth/session'
@@ -10,7 +10,7 @@ import { useNotificationInbox, useNotificationRefresh } from '@/features/notific
 import { useRecurringSchedules } from '@/features/recurring-transactions/recurring-api'
 
 const navigation = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/accounts', label: 'Accounts', icon: Wallet, end: false },
   { to: '/categories', label: 'Categories', icon: Tags, end: false },
   { to: '/transactions', label: 'Transactions', icon: ArrowLeftRight, end: false },
@@ -94,7 +94,7 @@ export function AppShell() {
 
       <aside className="hidden w-64 shrink-0 border-r border-side-line bg-side p-5 md:block">
         <div className="mb-8 px-3 pt-1">
-          <Wordmark />
+          <Link to="/" aria-label="Raqam home"><Wordmark /></Link>
         </div>
         <NavLinks />
       </aside>
@@ -114,7 +114,7 @@ export function AppShell() {
 
         <header className="bg-side md:hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-3">
-            <Wordmark />
+            <Link to="/" aria-label="Raqam home"><Wordmark /></Link>
             <div className="flex items-center gap-2">
               <NotificationBell variant="side" {...notificationProps} onNavigate={() => setMenuOpen(false)} />
               <ThemeToggle variant="side" />
